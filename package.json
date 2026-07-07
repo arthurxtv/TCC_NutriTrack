@@ -5,10 +5,11 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "dev":"ts-node-dev --respawn src/index.ts"
+    "dev": "ts-node-dev --respawn src/index.ts"
   },
   "dependencies": {
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "http-status-codes": "^2.3.0"
   },
   "devDependencies": {
     "@eslint/css": "^1.2.0",
