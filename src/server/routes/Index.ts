@@ -1,5 +1,5 @@
-import  {Router} from 'express';
-import {StatusCodes} from 'http-status-codes';
+   import { Router } from 'express';
+import { StatusCodes } from 'http-status-codes';
 
 const router = Router();
 
@@ -14,4 +14,4 @@ router.post('/teste', (req, res) => {
   return res.status(StatusCodes.UNAUTHORIZED).json('teste!');
 });
 
-export {router};
+export { router };
