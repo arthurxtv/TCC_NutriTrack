@@ -1,5 +1,6 @@
-import process from 'node:process';
-import { server } from './server/Server';
+import { onDatabaseConnect } from "./server/database/knex/environmente";
+async function resultado(){ 
+  console.log(await onDatabaseConnect());
+}
 
-server.listen(process.env.PORT || 3333, () => {
-  console.log(`app rodando na porta ${process.env.PORT || 3333}`)});
+resultado();
