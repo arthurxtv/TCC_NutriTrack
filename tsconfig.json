@@ -1,28 +1,19 @@
 {
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "target": "ES2020",
-    "module": "commonjs",
-    "moduleResolution": "bundler",
     "baseUrl": ".",
     "paths": {
       "@/*": ["./*"]
     },
-    "rootDir": "./src",
-    "outDir": "./build",
-    "strict": true,
-    "esModuleInterop": true,
-    "types": [
-      "node"
-    ],
-    "ignoreDeprecations": "6.0"
+    "strict": true
   },
   "include": [
-    "src",
+    "app",
+    "components",
+    "constants",
+    "hooks",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ],
-  "exclude": [
-    "node_modules"
-  ],
-  "extends": "expo/tsconfig.base"
+  "exclude": ["node_modules", "src", "build"]
 }
