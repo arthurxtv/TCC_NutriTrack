@@ -1,5 +1,5 @@
 import knex from "./config/knex";
-import { Usuario, Usuario_insert } from "./types/Usuario";
+import { Usuario, Usuario_insert, Usuario_update } from "./types/Usuario";
 
 /*async function resultado(){ 
   console.log(await onDatabaseConnect());
@@ -20,4 +20,18 @@ async function readUsuario(): Promise<Usuario[]> {
   return usuarios;
 }
 
-readUsuario();
+//readUsuario();
+
+async function updateUsuario(id: Number, Usuario:Usuario_update) {
+  const [update] = await knex("usuarios").where({ id }).update(Usuario).returning("*");
+}
+
+//updateUsuario(1, {"Nome Completo": "sla"});
+
+async function deleteUsuario(id: Number) {
+  const [deletedUsuario] = await knex("usuarios").where({ id }).del().returning("*");
+  console.log(deletedUsuario);
+  return deletedUsuario;
+}
+
+//deleteUsuario(1);
