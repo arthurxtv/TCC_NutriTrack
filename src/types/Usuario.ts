@@ -2,13 +2,12 @@ import { Knex } from "knex";
 
 export interface Usuario{
   id: Number;
-  "Nome Completo": string;
-  Email: string;
-  Senha:string;
-  "Criado em": Date;
+  nome_completo: string;
+  email: string;
+  senha:string;
 }
 
-export type Usuario_insert = Omit<Usuario, "id" | "Criado em">
+export type Usuario_insert = Omit<Usuario, "id">
 
 export type Usuario_update = Partial<Usuario_insert>
 

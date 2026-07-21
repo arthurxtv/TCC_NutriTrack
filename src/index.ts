@@ -12,10 +12,10 @@ async function createUsuario(Usuario:Usuario_insert): Promise<Usuario | undefine
   console.log(newUsuario);
   return newUsuario;
 }
-//createUsuario({"Nome Completo": "Teste 3", Email: "teste4@gmail.com", Senha: "67"});
+createUsuario({nome_completo: "Teste 1", email: "teste1@gmail.com", senha: "67"});
 
 async function readUsuario(): Promise<Usuario[]> {
-  const usuarios = await knex("usuarios").select("*");
+  const usuarios = await knex("usuarios").select("nome_completo", "email");
   console.log(usuarios);
   return usuarios;
 }
@@ -24,9 +24,11 @@ async function readUsuario(): Promise<Usuario[]> {
 
 async function updateUsuario(id: Number, Usuario:Usuario_update) {
   const [update] = await knex("usuarios").where({ id }).update(Usuario).returning("*");
+  console.log(update);
+  return update;
 }
 
-//updateUsuario(1, {"Nome Completo": "sla"});
+//updateUsuario(1, {"nome_completo": "sla"});
 
 async function deleteUsuario(id: Number) {
   const [deletedUsuario] = await knex("usuarios").where({ id }).del().returning("*");
