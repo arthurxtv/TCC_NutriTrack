@@ -7,7 +7,7 @@ export async function up(knex: Knex): Promise<void> {
     table.string("Nome Completo").notNullable();
     table.string("Email").unique().notNullable();
     table.string("Senha").notNullable();
-    table.timestamp("Criado em ", true);
+    table.timestamp("Criado em ", true).defaultTo(knex.fn.now());
   });
 }
 
