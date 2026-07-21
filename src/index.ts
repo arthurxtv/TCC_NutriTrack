@@ -1,6 +1,5 @@
 import knex from "./config/knex";
-import { Usuario, Usuario_insert, Usuario_update } from "./types/Usuario";
-
+import { senhaCriptografada, Usuario, Usuario_insert, Usuario_update } from "./types/Usuario";
 /*async function resultado(){ 
   console.log(await onDatabaseConnect());
 }
@@ -8,11 +7,12 @@ import { Usuario, Usuario_insert, Usuario_update } from "./types/Usuario";
 //resultado();
 
 async function createUsuario(Usuario:Usuario_insert): Promise<Usuario | undefined> {
-  const[newUsuario] = await knex("usuarios").insert(Usuario).returning("*");
+  const senhaHash = await senhaCriptografada(Usuario.senha);
+  const [newUsuario] = await knex("usuarios").insert({...Usuario, senha:senhaHash}).returning("*");
   console.log(newUsuario);
   return newUsuario;
 }
-createUsuario({nome_completo: "Teste 1", email: "teste1@gmail.com", senha: "67"});
+//createUsuario({nome_completo: "Teste 4", email: "teste4@gmail.com", senha: "7309300"});
 
 async function readUsuario(): Promise<Usuario[]> {
   const usuarios = await knex("usuarios").select("nome_completo", "email");
