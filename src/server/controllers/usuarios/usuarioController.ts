@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import knex from '../database/config/knex';
-import { senhaCriptografada, Usuario, Usuario_insert, Usuario_update } from '../../types/Usuario';
+import knex from '../../database/config/knex';
+import { senhaCriptografada, Usuario_insert, Usuario_update } from '../../database/types/Usuario';
 
 async function create(req: Request, res: Response) {
   try {
