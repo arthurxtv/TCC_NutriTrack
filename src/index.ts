@@ -1,4 +1,4 @@
-import knex from "./config/knex";
+import knex from "./server/database/config/knex";
 import { senhaCriptografada, Usuario, Usuario_insert, Usuario_update } from "./types/Usuario";
 /*async function resultado(){ 
   console.log(await onDatabaseConnect());
