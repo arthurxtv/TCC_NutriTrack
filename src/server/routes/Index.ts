@@ -1,17 +1,16 @@
-   import { Router } from 'express';
+import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import { UsuarioController } from '../controllers/usuarioController';
 
 const router = Router();
 
 router.get('/', (req, res) => {
-  console.log("Entrou na rota");
   return res.send("TESTE DE SERVIDOR");
 });
 
-
-router.post('/teste', (req, res) => {
-  console.log(req.body);
-  return res.status(StatusCodes.UNAUTHORIZED).json('teste!');
-});
+router.post('/usuarios', UsuarioController.create);
+router.get('/usuarios', UsuarioController.readAll);
+router.put('/usuarios/:id', UsuarioController.update);
+router.delete('/usuarios/:id', UsuarioController.remove);
 
 export { router };

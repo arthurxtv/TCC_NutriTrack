@@ -1,13 +1,10 @@
 import 'dotenv/config';
 import express from 'express';
+import { router } from './routes/Index';
 
 const server = express();
 
-interface teste{}
-
-server.get('/', (req, res) => {
-  return res.send("TESTE DE SERVIDOR");
-});
+server.use(express.json());
+server.use(router);
 
 export { server };
-
