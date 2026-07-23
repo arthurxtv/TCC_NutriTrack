@@ -1,2 +1,40 @@
-import { STATUS_CODES } from "node:http";
-const t = STATUS_CODES;
+import { Request, Response } from 'express';
+import { StatusCodes } from 'http-status-codes';
+import * as yup from 'yup';
+import { UsuariosProvider } from "../../database/providers/usuarios";
+import { Usuario } from "../../database/types/Usuario";
+import { validation } from "../../shared/middlewares";
+
+interface IbodyProps extends Omit<Usuario, 'id' | 'nome_completo'>{}
+
+export const signInValidation = validation ((getSchema) =>({
+  body:getSchema<IbodyProps>(yup.object().shape({
+    email:yup.string().required().min(5),
+    senha:yup.string().required().email().min(6),
+  }))
+}))
+
+export const signIn = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
+  const {email,senha} = req.body;
+
+  const result = await UsuariosProvider.getByEmail(email);
+
+  if(result instanceof Error){
+    return res.status(StatusCodes.UNAUTHORIZED).json({
+      erros:{
+        default: 'Email ou senha são inválidos',
+      }
+    });
+  }
+
+  if(senha !== result.senha){
+    return res.status(StatusCodes.UNAUTHORIZED).json({
+      erros:{
+        default: 'Email ou senha são inválidos',
+      }
+    });
+  }
+  else{
+    return res.send (StatusCodes.OK).json({acessToken: 'teste'})
+  }
+}

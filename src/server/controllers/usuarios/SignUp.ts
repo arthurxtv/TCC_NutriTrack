@@ -6,7 +6,7 @@ import { Usuario } from "../../database/types/Usuario";
 import { validation } from "../../shared/middlewares";
 
 interface IbodyProps extends Omit<Usuario, 'id'>{}
-UsuariosProvider;
+
 export const signUpValidation = validation ((getSchema) =>({
   body:getSchema<IbodyProps>(yup.object().shape({
     nome_completo: yup.string().required().min(3),
@@ -15,7 +15,7 @@ export const signUpValidation = validation ((getSchema) =>({
   }))
 }))
 
-export const signUp = async (req: Request<{}, {}, Usuario>, res: Response)=>{
+export const signUp = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
   const result = await UsuariosProvider.createUsuario(req.body);
 
   if(result instanceof Error){

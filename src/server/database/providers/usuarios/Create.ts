@@ -16,5 +16,3 @@ export async function createUsuario(Usuario:Usuario_insert): Promise<Usuario | E
     return new Error('Erro ao cadastrar o registro');
   }
 }
-
-//createUsuario({nome_completo: "Teste 4", email: "teste4@gmail.com", senha: "7309300"});
