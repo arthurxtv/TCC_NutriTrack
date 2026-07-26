@@ -1,3 +1,4 @@
+import bcrypt from "bcrypt";
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as yup from 'yup';
@@ -9,8 +10,8 @@ interface IbodyProps extends Omit<Usuario, 'id' | 'nome_completo'>{}
 
 export const signInValidation = validation ((getSchema) =>({
   body:getSchema<IbodyProps>(yup.object().shape({
-    email:yup.string().required().min(5),
-    senha:yup.string().required().email().min(6),
+    email:yup.string().required().email().min(5),
+    senha:yup.string().required().min(6),
   }))
 }))
 
@@ -27,14 +28,15 @@ export const signIn = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
     });
   }
 
-  if(senha !== result.senha){
+  const senhaValida = await bcrypt.compare(senha, result.senha);
+  if(!senhaValida){
     return res.status(StatusCodes.UNAUTHORIZED).json({
       erros:{
-        default: 'Email ou senha são inválidos',
+        default: 'Senha inválida',
       }
     });
   }
   else{
-    return res.send (StatusCodes.OK).json({acessToken: 'teste'})
+    return res.status (StatusCodes.OK).json({accessToken: 'teste'})
   }
 }

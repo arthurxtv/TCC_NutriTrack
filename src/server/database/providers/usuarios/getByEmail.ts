@@ -1,10 +1,10 @@
-import { knex } from 'knex';
+import Knex from "../../config/knex";
 import { Usuario } from '../../types/Usuario';
 
 
 export const getByEmail = async (email: string): Promise<Usuario | Error> => {
   try {
-    const result = await knex('usuarios').select('*').where('email', '=', email).first();
+    const result = await Knex('usuarios').select('*').where('email', '=', email).first();
 
     if (result) return result;
 

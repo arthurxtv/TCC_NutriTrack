@@ -10,8 +10,8 @@ interface IbodyProps extends Omit<Usuario, 'id'>{}
 export const signUpValidation = validation ((getSchema) =>({
   body:getSchema<IbodyProps>(yup.object().shape({
     nome_completo: yup.string().required().min(3),
-    email:yup.string().required().min(5),
-    senha:yup.string().required().email().min(6),
+    email:yup.string().required().email().min(5),
+    senha:yup.string().required().min(6),
   }))
 }))
 
