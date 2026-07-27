@@ -5,6 +5,7 @@ import * as yup from 'yup';
 import { UsuariosProvider } from "../../database/providers/usuarios";
 import { Usuario } from "../../database/types/Usuario";
 import { validation } from "../../shared/middlewares";
+import { JWTservice } from "../../shared/services";
 
 interface IbodyProps extends Omit<Usuario, 'id' | 'nome_completo'>{}
 
@@ -37,6 +38,14 @@ export const signIn = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
     });
   }
   else{
-    return res.status (StatusCodes.OK).json({accessToken: 'teste'})
+    const accessToken = JWTservice.sign({ uid: result.id });
+    if(accessToken === 'JWT_SECRET não foi encontrado'){
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        erros:{
+          default: 'Erro ao gerar o token de acesso',
+        }
+      });
+    }
+    return res.status (StatusCodes.OK).json({accessToken})
   }
 }
