@@ -37,15 +37,8 @@ export const signIn = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
       }
     });
   }
-  else{
+ else{
     const accessToken = JWTservice.sign({ uid: result.id });
-    if(accessToken === 'JWT_SECRET não foi encontrado'){
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        erros:{
-          default: 'Erro ao gerar o token de acesso',
-        }
-      });
-    }
-    return res.status (StatusCodes.OK).json({accessToken})
+    return res.status(StatusCodes.OK).json({accessToken});
   }
 }

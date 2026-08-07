@@ -7,7 +7,7 @@ import { signUpValidation } from '../controllers/usuarios/SignUp';
 import { UsuariosProvider } from '../database/providers/usuarios';
 import { autenticacao } from '../shared/middlewares';
 const router = Router();
-
+ 
 router.get('/', (req, res) => {
   return res.send("TESTE DE SERVIDOR");
 });
