@@ -1,23 +1,28 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { UsuariosController } from '../controllers/usuarios';
+import { RefeicoesController } from '../controllers/refeicoes';
 import { forgot_PasswordValidation } from '../controllers/usuarios/ForgotPassword';
 import { resetPasswordValidation } from '../controllers/usuarios/resetPassword';
 import { signInValidation } from '../controllers/usuarios/SignIn';
 import { signUpValidation } from '../controllers/usuarios/SignUp';
 import { UsuariosProvider } from '../database/providers/usuarios';
 import { autenticacao } from '../shared/middlewares';
+
 const router = Router();
- 
+const upload = multer({ storage: multer.memoryStorage() });
+
 router.get('/', (req, res) => {
   return res.send("TESTE DE SERVIDOR");
 });
 
-router.post('/entrar', signInValidation,UsuariosController.signIn);
-router.post('/cadastrar',  signUpValidation,UsuariosController.signUp)
-
-router.get('/usuarios', autenticacao,  UsuariosProvider.readAll);
-router.delete('/usuarios/:id', autenticacao,  UsuariosProvider.remove);
-
-router.post('/esqueciSenha', forgot_PasswordValidation,  UsuariosController.forgot_password);
+router.post('/entrar', signInValidation, UsuariosController.signIn);
+router.post('/cadastrar', signUpValidation, UsuariosController.signUp);
+router.get('/usuarios', autenticacao, UsuariosProvider.readAll);
+router.delete('/usuarios/:id', autenticacao, UsuariosProvider.remove);
+router.post('/esqueciSenha', forgot_PasswordValidation, UsuariosController.forgot_password);
 router.post('/redefinirSenha', resetPasswordValidation, UsuariosController.reset_password);
+
+router.post('/refeicoes/analisar', upload.single('imagem'), RefeicoesController.analisarRefeicao);
+
 export { router };
