@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import { RefeicoesProvider } from '../../database/providers/refeicoes/Index';
+import { ItemRefeicao } from '../../database/types/Refeicao';
 import { analisarImagemRefeicao } from '../../shared/services';
 
 export const analisarRefeicao = async (req: Request, res: Response) => {
@@ -9,11 +11,50 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
     });
   }
 
+  const {nomeRefeicao} = req.body;
+  const usuario_id = req.usuarioId;
+
+  if(!nomeRefeicao){
+    return res.status(StatusCodes.BAD_REQUEST).json({
+      erros : {default: "Nome da refeição é obrigatório"}
+    })
+  }
+
+  if(!usuario_id){
+    return res.status(StatusCodes.UNAUTHORIZED).json({
+      erros: {default: "Não autenticado"}
+    })
+  }
+
   try {
     const imagemBase64 = req.file.buffer.toString('base64');
     const mimeType = req.file.mimetype;
 
-    const resultado = await analisarImagemRefeicao(imagemBase64, mimeType);
+    const analise = await analisarImagemRefeicao(imagemBase64, mimeType);
+    console.log('Análise recebida:', JSON.stringify(analise, null, 2)); // <- adiciona temporariamente
+
+
+    const itens: ItemRefeicao[] = analise.alimentos.map((alimento) => ({
+      nome: alimento.nome,
+      quantidade_estimada: alimento.quantidade_estimada,
+      calorias: alimento.calorias,
+      proteinas: alimento.proteina_g,
+      carboidratos: alimento.carboidrato_g,
+      gorduras: alimento.gordura_g,
+    }));
+    console.log('Itens mapeados:', itens); // <- adiciona temporariamente
+
+    const resultado = await RefeicoesProvider.createRefeicao({
+      id_usuario : usuario_id, 
+      nomeRefeicao, 
+      itens,
+    })
+    
+    if (resultado instanceof Error) {
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+        erros: { default: resultado.message }
+      });
+    }
 
     return res.status(StatusCodes.OK).json(resultado);
   } catch (error) {

@@ -1,3 +1,5 @@
+/// <reference path= "../../database/types/index.d.ts" />
+
 import { RequestHandler } from "express";
 import { StatusCodes } from "http-status-codes";
 import { JWTservice } from "../services";
@@ -32,6 +34,6 @@ export const autenticacao : RequestHandler = async(req, res, next) => {
     })
   }
   console.log(jwtData);
-  req.headers.idUsuario = jwtData.uid.toString();
+  req.usuarioId = Number(jwtData.uid);
   return next();
 }
