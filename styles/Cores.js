@@ -1,0 +1,17 @@
+export const cores = {
+  primaria: '#2fa876',
+  primariaEscura: '#0f3d30',
+  secundaria: '#1f8a5f',
+  destaqueAmbar: '#e08e2f',
+  fundoAmbarClaro: '#faf1e2',
+  fundoVerdeClaro: '#e3f4ec',
+  fundoCinzaClaro: '#eeeeee',
+  fundoPagina: '#f0ede6',
+  cartaoFundo: '#ffffff',
+  textoPrincipal: '#1a1a1a',
+  textoSecundario: '#8a8a8a',
+  textoTerciario: '#b0b0b0',
+  bordaClara: '#e5e5e5',
+  trilhaBarra: '#e8e8e8',
+  pretoModal: '#000000',
+}; 

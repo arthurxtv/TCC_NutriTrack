@@ -14,6 +14,6 @@
     "hooks",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
-  ],
+, "styles/Cores.js", "styles/TelaInicialStyles.js", "styles/LoginStyles.js"  ],
   "exclude": ["node_modules", "src", "build"]
 }
