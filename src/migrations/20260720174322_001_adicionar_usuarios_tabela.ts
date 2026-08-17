@@ -7,6 +7,14 @@ export async function up(knex: Knex): Promise<void> {
     table.string("nome_completo").notNullable().checkLength('>', 3);
     table.string("email").unique().notNullable().checkLength('>', 5);
     table.string("senha").notNullable().checkLength('>', 6);
+    table.string("sexo").nullable();
+    table.date("data_de_nascimento").nullable();
+    table.integer("altura").nullable();
+    table.integer("peso").nullable();
+    table.string("nivel_de_atividade").nullable();
+    table.string("objetivo_principal").nullable();
+    table.integer("meta_calorica").nullable();
+    table.boolean("perfil_completo").notNullable().defaultTo(false);
   });
 }
 
