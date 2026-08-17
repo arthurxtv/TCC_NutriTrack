@@ -1,18 +1,18 @@
+import { AntDesign } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import {
-  View,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Image,
+  View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { AntDesign } from '@expo/vector-icons';
-import estilos from './LoginStyles';
+import estilos from '../../styles/LoginStyles';
 
 export default function NutriTrackLoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -49,7 +49,6 @@ export default function NutriTrackLoginScreen({ navigation }) {
                 resizeMode="contain"
               />
 
-              <Text style={estilos.titulo}>NutriTrack</Text>
               <Text style={estilos.subtitulo}>
                 Acompanhe sua nutrição de forma inteligente
               </Text>

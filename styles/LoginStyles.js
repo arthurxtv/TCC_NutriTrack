@@ -31,15 +31,8 @@ const estilos = StyleSheet.create({
     elevation: 8,
   },
   logoImagem: {
-    width: 90,
-    height: 90,
-    marginBottom: 10,
-  },
-  titulo: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#111',
-    marginBottom: 4,
+    width: 150,
+    height: 150,
   },
   subtitulo: {
     fontSize: 13,
