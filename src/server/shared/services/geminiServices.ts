@@ -2,7 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 
 const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-interface AnaliseNutricional {
+export interface AnaliseNutricional {
   alimentos: {
     nome: string;
     quantidade_estimada: string;

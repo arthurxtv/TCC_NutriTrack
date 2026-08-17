@@ -9,6 +9,9 @@
     "esModuleInterop": true,
     "types": ["node", "multer", "express"]
   },
-  "include": ["**/*.ts"],
+  "ts-node": {
+  "files": true
+  },
+  "include": ["**/*"],
   "exclude": ["node_modules"]
 }

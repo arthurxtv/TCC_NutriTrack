@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { UsuariosController } from '../controllers/usuarios';
 import { RefeicoesController } from '../controllers/refeicoes';
+import { UsuariosController } from '../controllers/usuarios';
 import { forgot_PasswordValidation } from '../controllers/usuarios/ForgotPassword';
 import { resetPasswordValidation } from '../controllers/usuarios/resetPassword';
 import { signInValidation } from '../controllers/usuarios/SignIn';
@@ -23,6 +23,6 @@ router.delete('/usuarios/:id', autenticacao, UsuariosProvider.remove);
 router.post('/esqueciSenha', forgot_PasswordValidation, UsuariosController.forgot_password);
 router.post('/redefinirSenha', resetPasswordValidation, UsuariosController.reset_password);
 
-router.post('/refeicoes/analisar', upload.single('imagem'), RefeicoesController.analisarRefeicao);
+router.post('/refeicoes/analisar', autenticacao, upload.single('imagem'), RefeicoesController.analisarRefeicao);
 
 export { router };
