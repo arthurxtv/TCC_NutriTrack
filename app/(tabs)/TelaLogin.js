@@ -1,7 +1,8 @@
 import { AntDesign } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -12,14 +13,35 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import estilos from '../../styles/LoginStyles';
+import { entrarComEmailSenha } from '../../services/autenticacao';
 
-export default function NutriTrackLoginScreen({ navigation }) {
+export default function NutriTrackLoginScreen() {
+  const router = useRouter();
+  const referenciaSenha = useRef(null);
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  const [mensagemErro, setMensagemErro] = useState('');
 
-  const handleEntrar = () => {
-    console.log('login', email, senha);
+  const handleEntrar = async () => {
+    setMensagemErro('');
+
+    if (!email.trim() || !senha.trim()) {
+      setMensagemErro('Preencha e-mail e senha.');
+      return;
+    }
+
+    setCarregando(true);
+    try {
+      await entrarComEmailSenha(email.trim(), senha);
+      router.replace('/TelaInicial');
+    } catch (erro) {
+      setMensagemErro(erro.message);
+    } finally {
+      setCarregando(false);
+    }
   };
 
   const handleGoogle = () => {
@@ -62,20 +84,38 @@ export default function NutriTrackLoginScreen({ navigation }) {
                 onChangeText={setEmail}
                 autoCapitalize="none"
                 keyboardType="email-address"
+                editable={!carregando}
+                returnKeyType="next"
+                onSubmitEditing={() => referenciaSenha.current?.focus()}
+                blurOnSubmit={false}
               />
 
               <Text style={estilos.rotulo}>Senha</Text>
               <TextInput
+                ref={referenciaSenha}
                 style={estilos.campoTexto}
                 placeholder="••••••••"
                 placeholderTextColor="#9a9a9a"
                 value={senha}
                 onChangeText={setSenha}
                 secureTextEntry
+                editable={!carregando}
+                returnKeyType="done"
+                onSubmitEditing={handleEntrar}
               />
 
-              <TouchableOpacity style={estilos.botaoEntrar} onPress={handleEntrar}>
-                <Text style={estilos.textoEntrar}>Entrar</Text>
+              {mensagemErro ? <Text style={estilos.textoErro}>{mensagemErro}</Text> : null}
+
+              <TouchableOpacity
+                style={[estilos.botaoEntrar, carregando && estilos.botaoDesabilitado]}
+                onPress={handleEntrar}
+                disabled={carregando}
+              >
+                {carregando ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={estilos.textoEntrar}>Entrar</Text>
+                )}
               </TouchableOpacity>
 
               <View style={estilos.linhaDivisora}>
@@ -91,7 +131,7 @@ export default function NutriTrackLoginScreen({ navigation }) {
 
               <View style={estilos.linhaRodape}>
                 <Text style={estilos.textoRodape}>Não tem uma conta? </Text>
-                <TouchableOpacity onPress={() => navigation?.navigate('Cadastro')}>
+                <TouchableOpacity onPress={() => router.push('/TelaCadastro')}>
                   <Text style={estilos.linkRodape}>Criar conta</Text>
                 </TouchableOpacity>
               </View>
