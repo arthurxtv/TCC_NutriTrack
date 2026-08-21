@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import { RefeicoesController } from '../controllers/refeicoes';
 import { UsuariosController } from '../controllers/usuarios';
+import { completarPerfilValidation } from '../controllers/usuarios/completarPerfil';
 import { forgot_PasswordValidation } from '../controllers/usuarios/ForgotPassword';
 import { resetPasswordValidation } from '../controllers/usuarios/resetPassword';
 import { signInValidation } from '../controllers/usuarios/SignIn';
@@ -25,4 +26,5 @@ router.post('/redefinirSenha', resetPasswordValidation, UsuariosController.reset
 
 router.post('/refeicoes/analisar', autenticacao, upload.single('imagem'), RefeicoesController.analisarRefeicao);
 
+router.patch('/usuario/completar_cadastro', autenticacao, completarPerfilValidation, UsuariosController.completarPerfil);
 export { router };

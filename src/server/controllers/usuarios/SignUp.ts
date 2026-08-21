@@ -2,11 +2,13 @@ import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as yup from 'yup';
 import { UsuariosProvider } from "../../database/providers/usuarios";
-import { Usuario } from "../../database/types/Usuario";
 import { validation } from "../../shared/middlewares";
 
-interface IbodyProps extends Omit<Usuario, 'id'>{}
-
+interface IbodyProps {
+  nome_completo: string,
+  email: string,
+  senha: string
+}
 export const signUpValidation = validation ((getSchema) =>({
   body:getSchema<IbodyProps>(yup.object().shape({
     nome_completo: yup.string().required().min(3),

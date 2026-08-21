@@ -31,7 +31,7 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
     const mimeType = req.file.mimetype;
 
     const analise = await analisarImagemRefeicao(imagemBase64, mimeType);
-    console.log('Análise recebida:', JSON.stringify(analise, null, 2)); // <- adiciona temporariamente
+    console.log('Análise recebida:', JSON.stringify(analise, null, 2));
 
 
     const itens: ItemRefeicao[] = analise.alimentos.map((alimento) => ({
@@ -42,8 +42,8 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
       carboidratos: alimento.carboidrato_g,
       gorduras: alimento.gordura_g,
     }));
-    console.log('Itens mapeados:', itens); // <- adiciona temporariamente
-
+    console.log('Itens mapeados:', itens);
+    
     const resultado = await RefeicoesProvider.createRefeicao({
       id_usuario : usuario_id, 
       nomeRefeicao, 
