@@ -3,12 +3,12 @@ import { StatusCodes } from 'http-status-codes';
 import * as nodemailer from "nodemailer";
 import * as yup from 'yup';
 import { UsuariosProvider } from "../../database/providers/usuarios";
-import { Usuario } from "../../database/types/Usuario";
 import { validation } from "../../shared/middlewares";
 import { JWTservice } from '../../shared/services';
 
-interface IbodyProps extends Omit<Usuario, 'id' | 'nome_completo' | 'senha'>{}
-
+interface IbodyProps {
+  email : string
+}
 export const forgot_PasswordValidation  = validation ((getSchema) =>({
   body:getSchema<IbodyProps>(yup.object().shape({
     email:yup.string().required().email().min(5)

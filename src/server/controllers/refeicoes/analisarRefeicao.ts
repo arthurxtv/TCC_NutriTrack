@@ -11,18 +11,18 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
     });
   }
 
-  const {nomeRefeicao} = req.body;
+  const { nomeRefeicao } = req.body;
   const usuario_id = req.usuarioId;
 
-  if(!nomeRefeicao){
+  if (!nomeRefeicao) {
     return res.status(StatusCodes.BAD_REQUEST).json({
-      erros : {default: "Nome da refeição é obrigatório"}
+      erros: { default: "Nome da refeição é obrigatório" }
     })
   }
 
-  if(!usuario_id){
+  if (!usuario_id) {
     return res.status(StatusCodes.UNAUTHORIZED).json({
-      erros: {default: "Não autenticado"}
+      erros: { default: "Não autenticado" }
     })
   }
 
@@ -43,13 +43,17 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
       gorduras: alimento.gordura_g,
     }));
     console.log('Itens mapeados:', itens);
-    
+
     const resultado = await RefeicoesProvider.createRefeicao({
-      id_usuario : usuario_id, 
-      nomeRefeicao, 
-      itens,
+      id_usuario: usuario_id,
+      nomeRefeicao,
+      total_calorias: analise.total_calorias,
+      total_proteinas: analise.total_proteina_g,
+      total_carboidratos: analise.total_carboidrato_g,
+      total_gorduras: analise.total_gordura_g,
+      itens
     })
-    
+
     if (resultado instanceof Error) {
       return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
         erros: { default: resultado.message }

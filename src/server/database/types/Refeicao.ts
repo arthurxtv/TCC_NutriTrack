@@ -13,10 +13,18 @@ export interface Refeicao {
   id_usuario: number;
   nomeRefeicao: string;
   criada_em: Date;
+  total_calorias: number,
+  total_proteinas: number,
+  total_carboidratos: number,
+  total_gorduras: number,
 }
 
 export interface CriarRefeicaoProps {
-  id_usuario: Number;
+  id_usuario: number;
   nomeRefeicao: string;
-  itens: ItemRefeicao[]
+  total_calorias: number;
+  total_proteinas: number;
+  total_carboidratos: number;
+  total_gorduras: number;
+  itens: ItemRefeicao[];
 }

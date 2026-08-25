@@ -66,3 +66,4 @@ Retorne APENAS um JSON válido (sem markdown, sem texto extra), no seguinte form
 }
 
 export { analisarImagemRefeicao };
+
