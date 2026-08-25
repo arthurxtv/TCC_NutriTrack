@@ -27,4 +27,8 @@ router.post('/redefinirSenha', resetPasswordValidation, UsuariosController.reset
 router.post('/refeicoes/analisar', autenticacao, upload.single('imagem'), RefeicoesController.analisarRefeicao);
 
 router.patch('/usuario/completar_cadastro', autenticacao, completarPerfilValidation, UsuariosController.completarPerfil);
+
+router.get('/historicoRefeicoes', autenticacao, UsuariosController.buscarRef);
+
 export { router };
+

@@ -2,6 +2,7 @@ import * as create from "../usuarios/Create";
 import * as get from "../usuarios/getByEmail";
 import * as read from "../usuarios/Read";
 import * as remove from "../usuarios/Remove";
+import * as buscarRefeicoes from "./buscarRefeicoes";
 import * as completar from "./completarPerfil";
 import * as updateSenha from "./UpdateSenha";
 
@@ -11,5 +12,6 @@ export const UsuariosProvider = {
   ...read,
   ...updateSenha,
   ...remove,
-  ...completar
+  ...completar,
+  ...buscarRefeicoes
 };
