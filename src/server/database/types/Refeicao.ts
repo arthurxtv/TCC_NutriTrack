@@ -28,3 +28,7 @@ export interface CriarRefeicaoProps {
   total_gorduras: number;
   itens: ItemRefeicao[];
 }
+
+export interface RefeicaoComItens extends Refeicao {
+  itens: ItemRefeicao[];
+}
