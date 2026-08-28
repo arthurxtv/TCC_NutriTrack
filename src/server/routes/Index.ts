@@ -9,6 +9,8 @@ import { signInValidation } from '../controllers/usuarios/SignIn';
 import { signUpValidation } from '../controllers/usuarios/SignUp';
 import { UsuariosProvider } from '../database/providers/usuarios';
 import { autenticacao } from '../shared/middlewares';
+import { NotificacoesController } from '../controllers/notificacoes';
+import { registrarTokenValidation } from '../controllers/notificacoes/RegistrarToken';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -29,6 +31,8 @@ router.post('/refeicoes/analisar', autenticacao, upload.single('imagem'), Refeic
 router.patch('/usuario/completar_cadastro', autenticacao, completarPerfilValidation, UsuariosController.completarPerfil);
 
 router.get('/historicoRefeicoes', autenticacao, UsuariosController.buscarRef);
+
+router.post('/notificacoes/registrar-token', autenticacao, registrarTokenValidation, NotificacoesController.registrarToken);
 
 export { router };
 
