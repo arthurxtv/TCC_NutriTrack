@@ -1,51 +1,128 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, SafeAreaView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import React from 'react';
-import { SafeAreaView, ScrollView, Text, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { cores } from '../../styles/Cores';
 import estilos from '../../styles/TelaInicialStyles';
+import { buscarRefeicoes } from '../../services/refeicoes';
 
-const macronutrientes = [
-  {
-    nome: 'Proteínas',
-    atual: 85,
-    meta: 150,
-    percentual: 57,
-    icone: 'food-drumstick',
-    corIcone: cores.destaqueAmbar,
-    corFundoIcone: cores.fundoAmbarClaro,
-  },
-  {
-    nome: 'Carboidratos',
-    atual: 180,
-    meta: 250,
-    percentual: 72,
-    icone: 'grain',
-    corIcone: cores.primaria,
-    corFundoIcone: cores.fundoVerdeClaro,
-  },
-  {
-    nome: 'Gorduras',
-    atual: 45,
-    meta: 65,
-    percentual: 69,
-    icone: 'water',
-    corIcone: cores.textoSecundario,
-    corFundoIcone: cores.fundoCinzaClaro,
-  },
-];
+const METAS = {
+  calorias: 2000,
+  proteinas: 150,
+  carboidratos: 250,
+  gorduras: 65,
+};
 
-const refeicoesDeHoje = [
-  { nome: 'Café da Manhã', horario: '08:30', kcal: 450 },
-  { nome: 'Almoço', horario: '12:45', kcal: 680 },
-  { nome: 'Lanche', horario: '16:00', kcal: 320 },
-];
+function formatarNumero(valor) {
+  const numero = Number(valor);
+  if (Number.isNaN(numero)) return 0;
+  return Math.round(numero);
+}
 
-const caloriasAtuais = 1450;
-const caloriasMeta = 2000;
-const percentualMeta = 73;
+function formatarHorario(data) {
+  const horas = String(data.getHours()).padStart(2, '0');
+  const minutos = String(data.getMinutes()).padStart(2, '0');
+  return `${horas}:${minutos}`;
+}
 
-export default function HomeScreen() {
+function mesmoDia(a, b) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+export default function TelaInicial() {
+  const [carregando, setCarregando] = useState(true);
+  const [mensagemErro, setMensagemErro] = useState('');
+  const [resumo, setResumo] = useState({
+    caloriasAtuais: 0,
+    proteinasAtuais: 0,
+    carboidratosAtuais: 0,
+    gordurasAtuais: 0,
+    refeicoesDeHoje: [],
+  });
+
+  useEffect(() => {
+    async function carregarResumoDoDia() {
+      try {
+        const refeicoes = await buscarRefeicoes();
+        const hoje = new Date();
+
+        const refeicoesDeHoje = refeicoes
+          .filter((r) => mesmoDia(new Date(r.criada_em), hoje))
+          .sort((a, b) => new Date(a.criada_em) - new Date(b.criada_em));
+
+        const totais = refeicoesDeHoje.reduce(
+          (acumulado, r) => ({
+            calorias: acumulado.calorias + formatarNumero(r.total_calorias),
+            proteinas: acumulado.proteinas + formatarNumero(r.total_proteinas),
+            carboidratos: acumulado.carboidratos + formatarNumero(r.total_carboidratos),
+            gorduras: acumulado.gorduras + formatarNumero(r.total_gorduras),
+          }),
+          { calorias: 0, proteinas: 0, carboidratos: 0, gorduras: 0 }
+        );
+
+        setResumo({
+          caloriasAtuais: totais.calorias,
+          proteinasAtuais: totais.proteinas,
+          carboidratosAtuais: totais.carboidratos,
+          gordurasAtuais: totais.gorduras,
+          refeicoesDeHoje: refeicoesDeHoje.map((r) => ({
+            nome: r.nomeRefeicao,
+            horario: formatarHorario(new Date(r.criada_em)),
+            kcal: formatarNumero(r.total_calorias),
+          })),
+        });
+      } catch (erro) {
+        setMensagemErro(erro.message);
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarResumoDoDia();
+  }, []);
+
+  const percentualMeta = Math.min(
+    100,
+    Math.round((resumo.caloriasAtuais / METAS.calorias) * 100)
+  );
+
+  const macronutrientes = [
+    {
+      nome: 'Proteínas',
+      atual: resumo.proteinasAtuais,
+      meta: METAS.proteinas,
+      percentual: Math.min(100, Math.round((resumo.proteinasAtuais / METAS.proteinas) * 100)),
+      icone: 'food-drumstick',
+      corIcone: cores.destaqueAmbar,
+      corFundoIcone: cores.fundoAmbarClaro,
+    },
+    {
+      nome: 'Carboidratos',
+      atual: resumo.carboidratosAtuais,
+      meta: METAS.carboidratos,
+      percentual: Math.min(
+        100,
+        Math.round((resumo.carboidratosAtuais / METAS.carboidratos) * 100)
+      ),
+      icone: 'grain',
+      corIcone: cores.primaria,
+      corFundoIcone: cores.fundoVerdeClaro,
+    },
+    {
+      nome: 'Gorduras',
+      atual: resumo.gordurasAtuais,
+      meta: METAS.gorduras,
+      percentual: Math.min(100, Math.round((resumo.gordurasAtuais / METAS.gorduras) * 100)),
+      icone: 'water',
+      corIcone: cores.textoSecundario,
+      corFundoIcone: cores.fundoCinzaClaro,
+    },
+  ];
+
   return (
     <SafeAreaView style={estilos.areaSegura}>
       <LinearGradient
@@ -62,77 +139,98 @@ export default function HomeScreen() {
         contentContainerStyle={estilos.conteudoInterno}
         showsVerticalScrollIndicator={false}
       >
-        <View style={estilos.cartaoCalorias}>
-          <View style={estilos.linhaTitulo}>
-            <MaterialCommunityIcons name="fire" size={18} color={cores.destaqueAmbar} />
-            <Text style={estilos.tituloCartao}>Calorias Diárias</Text>
+        {carregando && (
+          <View style={estilos.containerCarregando}>
+            <ActivityIndicator color={cores.primaria} size="large" />
           </View>
+        )}
 
-          <View style={estilos.linhaCalorias}>
-            <View>
-              <Text style={estilos.numeroCalorias}>{caloriasAtuais}</Text>
-              <Text style={estilos.legendaCalorias}>de {caloriasMeta} kcal</Text>
-            </View>
-            <View style={estilos.percentualBox}>
-              <Text style={estilos.percentualTexto}>{percentualMeta}%</Text>
-              <Text style={estilos.legendaCalorias}>do objetivo</Text>
-            </View>
-          </View>
+        {!carregando && mensagemErro ? (
+          <Text style={estilos.textoErro}>{mensagemErro}</Text>
+        ) : null}
 
-          <View style={estilos.trilhaBarra}>
-            <View style={[estilos.barraPreenchida, { width: `${percentualMeta}%` }]} />
-          </View>
-        </View>
+        {!carregando && !mensagemErro && (
+          <>
+            <View style={estilos.cartaoCalorias}>
+              <View style={estilos.linhaTitulo}>
+                <MaterialCommunityIcons name="fire" size={18} color={cores.destaqueAmbar} />
+                <Text style={estilos.tituloCartao}>Calorias Diárias</Text>
+              </View>
 
-        <Text style={estilos.tituloSecao}>Macronutrientes</Text>
-
-        {macronutrientes.map((item) => (
-          <View key={item.nome} style={estilos.cartaoMacro}>
-            <View style={estilos.linhaMacroTopo}>
-              <View style={estilos.linhaMacroInfo}>
-                <View style={[estilos.circuloIconeMacro, { backgroundColor: item.corFundoIcone }]}>
-                  <MaterialCommunityIcons name={item.icone} size={18} color={item.corIcone} />
-                </View>
+              <View style={estilos.linhaCalorias}>
                 <View>
-                  <Text style={estilos.nomeMacro}>{item.nome}</Text>
-                  <Text style={estilos.valoresMacro}>
-                    {item.atual}g / {item.meta}g
+                  <Text style={estilos.numeroCalorias}>{resumo.caloriasAtuais}</Text>
+                  <Text style={estilos.legendaCalorias}>de {METAS.calorias} kcal</Text>
+                </View>
+                <View style={estilos.percentualBox}>
+                  <Text style={estilos.percentualTexto}>{percentualMeta}%</Text>
+                  <Text style={estilos.legendaCalorias}>do objetivo</Text>
+                </View>
+              </View>
+
+              <View style={estilos.trilhaBarra}>
+                <View style={[estilos.barraPreenchida, { width: `${percentualMeta}%` }]} />
+              </View>
+            </View>
+
+            <Text style={estilos.tituloSecao}>Macronutrientes</Text>
+
+            {macronutrientes.map((item) => (
+              <View key={item.nome} style={estilos.cartaoMacro}>
+                <View style={estilos.linhaMacroTopo}>
+                  <View style={estilos.linhaMacroInfo}>
+                    <View
+                      style={[estilos.circuloIconeMacro, { backgroundColor: item.corFundoIcone }]}
+                    >
+                      <MaterialCommunityIcons name={item.icone} size={18} color={item.corIcone} />
+                    </View>
+                    <View>
+                      <Text style={estilos.nomeMacro}>{item.nome}</Text>
+                      <Text style={estilos.valoresMacro}>
+                        {item.atual}g / {item.meta}g
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[estilos.percentualMacro, { color: item.corIcone }]}>
+                    {item.percentual}%
                   </Text>
                 </View>
+                <View style={estilos.trilhaBarra}>
+                  <View
+                    style={[
+                      estilos.barraPreenchida,
+                      { width: `${item.percentual}%`, backgroundColor: item.corIcone },
+                    ]}
+                  />
+                </View>
               </View>
-              <Text style={[estilos.percentualMacro, { color: item.corIcone }]}>
-                {item.percentual}%
-              </Text>
-            </View>
-            <View style={estilos.trilhaBarra}>
-              <View
-                style={[
-                  estilos.barraPreenchida,
-                  { width: `${item.percentual}%`, backgroundColor: item.corIcone },
-                ]}
-              />
-            </View>
-          </View>
-        ))}
+            ))}
 
-        <View style={estilos.cartaoRefeicoes}>
-          <Text style={estilos.tituloCartao}>Refeições de Hoje</Text>
-          {refeicoesDeHoje.map((refeicao, indice) => (
-            <View
-              key={refeicao.nome}
-              style={[
-                estilos.linhaRefeicao,
-                indice === refeicoesDeHoje.length - 1 && estilos.linhaRefeicaoSemBorda,
-              ]}
-            >
-              <View>
-                <Text style={estilos.nomeRefeicao}>{refeicao.nome}</Text>
-                <Text style={estilos.horarioRefeicao}>{refeicao.horario}</Text>
-              </View>
-              <Text style={estilos.kcalRefeicao}>{refeicao.kcal} kcal</Text>
+            <View style={estilos.cartaoRefeicoes}>
+              <Text style={estilos.tituloCartao}>Refeições de Hoje</Text>
+
+              {resumo.refeicoesDeHoje.length === 0 && (
+                <Text style={estilos.textoVazio}>Nenhuma refeição registrada hoje.</Text>
+              )}
+
+              {resumo.refeicoesDeHoje.map((refeicao, indice) => (
+                <View
+                  key={`${refeicao.nome}-${indice}`}
+                  style={[
+                    estilos.linhaRefeicao,
+                    indice === resumo.refeicoesDeHoje.length - 1 && estilos.linhaRefeicaoSemBorda,
+                  ]}
+                >
+                  <View>
+                    <Text style={estilos.nomeRefeicao}>{refeicao.nome}</Text>
+                    <Text style={estilos.horarioRefeicao}>{refeicao.horario}</Text>
+                  </View>
+                  <Text style={estilos.kcalRefeicao}>{refeicao.kcal} kcal</Text>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

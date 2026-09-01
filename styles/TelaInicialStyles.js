@@ -171,6 +171,22 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
     color: cores.primaria,
   },
+  containerCarregando: {
+    paddingVertical: 60,
+    alignItems: 'center',
+  },
+  textoErro: {
+    color: '#d64545',
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 40,
+  },
+  textoVazio: {
+    color: cores.textoSecundario,
+    fontSize: 13,
+    textAlign: 'center',
+    paddingVertical: 12,
+  },
 });
 
 export default estilos;
