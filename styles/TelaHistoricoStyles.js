@@ -133,6 +133,74 @@ const estilos = StyleSheet.create({
     color: cores.destaqueAmbar,
     marginRight: 6,
   },
+
+  containerCarregando: {
+    paddingVertical: 60,
+    alignItems: 'center',
+  },
+  textoErro: {
+    color: '#d64545',
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 40,
+  },
+  textoVazio: {
+    color: cores.textoSecundario,
+    fontSize: 13,
+    textAlign: 'center',
+    marginTop: 40,
+  },
+  blocoRefeicao: {
+    backgroundColor: cores.fundoPagina,
+    borderRadius: 12,
+    marginBottom: 10,
+    overflow: 'hidden',
+  },
+  detalhesRefeicao: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+  },
+  linhaMacros: {
+    flexDirection: 'row',
+    marginBottom: 8,
+  },
+  textoMacro: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: cores.textoSecundario,
+    marginRight: 12,
+  },
+  linhaItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderTopColor: cores.bordaClara,
+  },
+  infoItem: {
+    flex: 1,
+  },
+  nomeItem: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: cores.textoPrincipal,
+  },
+  quantidadeItem: {
+    fontSize: 11,
+    color: cores.textoSecundario,
+    marginTop: 1,
+  },
+  kcalItem: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: cores.destaqueAmbar,
+  },
+  textoSemItens: {
+    fontSize: 12,
+    color: cores.textoTerciario,
+    paddingVertical: 6,
+  },
 });
 
 export default estilos;

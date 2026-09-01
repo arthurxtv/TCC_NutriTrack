@@ -1,9 +1,9 @@
+import * as buscar from '../../database/providers/refeicoes/buscarRefeicoes';
+import * as completar from './completarPerfil';
 import * as forgot from './ForgotPassword';
+import * as reset from './resetPassword';
 import * as signIn from './SignIn';
 import * as signUp from './SignUp';
-import * as buscar from './buscarRefeicoes';
-import * as completar from './completarPerfil';
-import * as reset from './resetPassword';
 
 export const UsuariosController = {
   ...signIn,
