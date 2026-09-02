@@ -1,6 +1,7 @@
-import { AntDesign } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import React, { useRef, useState } from 'react';
+import { AntDesign } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -12,31 +13,30 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import estilos from '../../styles/LoginStyles';
-import { entrarComEmailSenha } from '../../services/autenticacao';
+} from "react-native";
+import { entrarComEmailSenha } from "../../services/autenticacao";
+import estilos from "../../styles/LoginStyles";
 
 export default function NutriTrackLoginScreen() {
   const router = useRouter();
   const referenciaSenha = useRef(null);
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
   const [carregando, setCarregando] = useState(false);
-  const [mensagemErro, setMensagemErro] = useState('');
+  const [mensagemErro, setMensagemErro] = useState("");
 
   const handleEntrar = async () => {
-    setMensagemErro('');
+    setMensagemErro("");
 
     if (!email.trim() || !senha.trim()) {
-      setMensagemErro('Preencha e-mail e senha.');
+      setMensagemErro("Preencha e-mail e senha.");
       return;
     }
 
     setCarregando(true);
     try {
       await entrarComEmailSenha(email.trim(), senha);
-      router.replace('/TelaInicial');
+      router.replace("/TelaInicial");
     } catch (erro) {
       setMensagemErro(erro.message);
     } finally {
@@ -45,19 +45,19 @@ export default function NutriTrackLoginScreen() {
   };
 
   const handleGoogle = () => {
-    console.log('login com google');
+    console.log("login com google");
   };
 
   return (
     <LinearGradient
-      colors={['#2fa876', '#0f3d30']}
+      colors={["#2fa876", "#0f3d30"]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={estilos.gradiente}
     >
       <SafeAreaView style={estilos.areaSegura}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
           style={estilos.flex}
         >
           <ScrollView
@@ -66,7 +66,7 @@ export default function NutriTrackLoginScreen() {
           >
             <View style={estilos.cartao}>
               <Image
-                source={require('../../assets/images/nutritrack-logo.png')}
+                source={require("../../assets/images/nutritrack-logo.png")}
                 style={estilos.logoImagem}
                 resizeMode="contain"
               />
@@ -104,10 +104,15 @@ export default function NutriTrackLoginScreen() {
                 onSubmitEditing={handleEntrar}
               />
 
-              {mensagemErro ? <Text style={estilos.textoErro}>{mensagemErro}</Text> : null}
+              {mensagemErro ? (
+                <Text style={estilos.textoErro}>{mensagemErro}</Text>
+              ) : null}
 
               <TouchableOpacity
-                style={[estilos.botaoEntrar, carregando && estilos.botaoDesabilitado]}
+                style={[
+                  estilos.botaoEntrar,
+                  carregando && estilos.botaoDesabilitado,
+                ]}
                 onPress={handleEntrar}
                 disabled={carregando}
               >
@@ -124,14 +129,22 @@ export default function NutriTrackLoginScreen() {
                 <View style={estilos.tracoDivisor} />
               </View>
 
-              <TouchableOpacity style={estilos.botaoGoogle} onPress={handleGoogle}>
-                <AntDesign name="google" size={18} color="#000" style={{ marginRight: 8 }} />
+              <TouchableOpacity
+                style={estilos.botaoGoogle}
+                onPress={handleGoogle}
+              >
+                <AntDesign
+                  name="google"
+                  size={18}
+                  color="#000"
+                  style={{ marginRight: 8 }}
+                />
                 <Text style={estilos.textoGoogle}>Entrar com Google</Text>
               </TouchableOpacity>
 
               <View style={estilos.linhaRodape}>
                 <Text style={estilos.textoRodape}>Não tem uma conta? </Text>
-                <TouchableOpacity onPress={() => router.push('/TelaCadastro')}>
+                <TouchableOpacity onPress={() => router.push("/TelaCadastro")}>
                   <Text style={estilos.linkRodape}>Criar conta</Text>
                 </TouchableOpacity>
               </View>

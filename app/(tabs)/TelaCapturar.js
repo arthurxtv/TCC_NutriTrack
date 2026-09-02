@@ -21,7 +21,6 @@ export default function CapturarRefeicaoScreen({ aoFechar, aoAbrirCamera }) {
         <Text style={estilos.subtituloConteudo}>
           Posicione o prato dentro do círculo guia para melhor análise
         </Text>
-
         <TouchableOpacity style={estilos.botaoAbrirCamera} onPress={aoAbrirCamera}>
           <Feather name="camera" size={16} color="#fff" />
           <Text style={estilos.textoBotaoAbrirCamera}>Abrir Câmera</Text>
