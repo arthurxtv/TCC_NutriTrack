@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
-import { Request, Response } from 'express';
-import { StatusCodes } from 'http-status-codes';
-import * as yup from 'yup';
+import { Request, Response } from "express";
+import { StatusCodes } from "http-status-codes";
+import * as yup from "yup";
 import { UsuariosProvider } from "../../database/providers/usuarios";
 import { validation } from "../../shared/middlewares";
 import { JWTservice } from "../../shared/services";
@@ -11,36 +11,37 @@ interface IbodyProps {
   senha: string;
 }
 
-export const signInValidation = validation ((getSchema) =>({
-  body:getSchema<IbodyProps>(yup.object().shape({
-    email:yup.string().required().email().min(5),
-    senha:yup.string().required().min(6),
-  }))
-}))
+export const signInValidation = validation((getSchema) => ({
+  body: getSchema<IbodyProps>(
+    yup.object().shape({
+      email: yup.string().required().email().min(5),
+      senha: yup.string().required().min(6),
+    }),
+  ),
+}));
 
-export const signIn = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
-  const {email,senha} = req.body;
-
+export const signIn = async (
+  req: Request<{}, {}, IbodyProps>,
+  res: Response,
+) => {
+  const { email, senha } = req.body;
   const result = await UsuariosProvider.getByEmail(email);
-
-  if(result instanceof Error){
+  if (result instanceof Error) {
     return res.status(StatusCodes.UNAUTHORIZED).json({
-      erros:{
-        default: 'Email ou senha são inválidos',
-      }
+      erros: {
+        default: "Email ou senha são inválidos",
+      },
     });
   }
-
   const senhaValida = await bcrypt.compare(senha, result.senha);
-  if(!senhaValida){
+  if (!senhaValida) {
     return res.status(StatusCodes.UNAUTHORIZED).json({
-      erros:{
-        default: 'Senha inválida',
-      }
+      erros: {
+        default: "Senha inválida",
+      },
     });
-  }
- else{
+  } else {
     const accessToken = JWTservice.sign({ uid: result.id });
-    return res.status(StatusCodes.OK).json({accessToken});
+    return res.status(StatusCodes.OK).json({ accessToken });
   }
-}
+};

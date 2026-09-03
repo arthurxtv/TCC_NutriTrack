@@ -1,4 +1,3 @@
-import { AntDesign } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
@@ -14,38 +13,49 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { entrarComEmailSenha } from "../../services/autenticacao";
-import estilos from "../../styles/LoginStyles";
+import { cadastrarUsuario } from "../services/autenticacao";
+import estilos from "../styles/LoginStyles";
 
-export default function NutriTrackLoginScreen() {
+export default function NutriTrackCadastroScreen() {
   const router = useRouter();
+  const referenciaEmail = useRef(null);
   const referenciaSenha = useRef(null);
+  const referenciaConfirmarSenha = useRef(null);
+
+  const [nomeCompleto, setNomeCompleto] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [confirmarSenha, setConfirmarSenha] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [mensagemErro, setMensagemErro] = useState("");
 
-  const handleEntrar = async () => {
+  const handleCadastrar = async () => {
     setMensagemErro("");
 
-    if (!email.trim() || !senha.trim()) {
-      setMensagemErro("Preencha e-mail e senha.");
+    if (
+      !nomeCompleto.trim() ||
+      !email.trim() ||
+      !senha.trim() ||
+      !confirmarSenha.trim()
+    ) {
+      setMensagemErro("Preencha todos os campos.");
+      return;
+    }
+
+    if (senha !== confirmarSenha) {
+      setMensagemErro("As senhas não coincidem.");
       return;
     }
 
     setCarregando(true);
     try {
-      await entrarComEmailSenha(email.trim(), senha);
-      router.replace("/TelaInicial");
+      await cadastrarUsuario(nomeCompleto.trim(), email.trim(), senha);
+      router.replace("/TelaLogin");
     } catch (erro) {
       setMensagemErro(erro.message);
     } finally {
       setCarregando(false);
     }
-  };
-
-  const handleGoogle = () => {
-    console.log("login com google");
   };
 
   return (
@@ -66,17 +76,31 @@ export default function NutriTrackLoginScreen() {
           >
             <View style={estilos.cartao}>
               <Image
-                source={require("../../assets/images/nutritrack-logo.png")}
+                source={require("../assets/images/nutritrack-logo.png")}
                 style={estilos.logoImagem}
                 resizeMode="contain"
               />
 
               <Text style={estilos.subtitulo}>
-                Acompanhe sua nutrição de forma inteligente
+                Crie sua conta e comece a acompanhar sua nutrição
               </Text>
+
+              <Text style={estilos.rotulo}>Nome completo</Text>
+              <TextInput
+                style={estilos.campoTexto}
+                placeholder="Seu nome completo"
+                placeholderTextColor="#9a9a9a"
+                value={nomeCompleto}
+                onChangeText={setNomeCompleto}
+                editable={!carregando}
+                returnKeyType="next"
+                onSubmitEditing={() => referenciaEmail.current?.focus()}
+                blurOnSubmit={false}
+              />
 
               <Text style={estilos.rotulo}>E-mail</Text>
               <TextInput
+                ref={referenciaEmail}
                 style={estilos.campoTexto}
                 placeholder="seu@email.com"
                 placeholderTextColor="#9a9a9a"
@@ -100,8 +124,25 @@ export default function NutriTrackLoginScreen() {
                 onChangeText={setSenha}
                 secureTextEntry
                 editable={!carregando}
+                returnKeyType="next"
+                onSubmitEditing={() =>
+                  referenciaConfirmarSenha.current?.focus()
+                }
+                blurOnSubmit={false}
+              />
+
+              <Text style={estilos.rotulo}>Confirmar senha</Text>
+              <TextInput
+                ref={referenciaConfirmarSenha}
+                style={estilos.campoTexto}
+                placeholder="••••••••"
+                placeholderTextColor="#9a9a9a"
+                value={confirmarSenha}
+                onChangeText={setConfirmarSenha}
+                secureTextEntry
+                editable={!carregando}
                 returnKeyType="done"
-                onSubmitEditing={handleEntrar}
+                onSubmitEditing={handleCadastrar}
               />
 
               {mensagemErro ? (
@@ -113,39 +154,20 @@ export default function NutriTrackLoginScreen() {
                   estilos.botaoEntrar,
                   carregando && estilos.botaoDesabilitado,
                 ]}
-                onPress={handleEntrar}
+                onPress={handleCadastrar}
                 disabled={carregando}
               >
                 {carregando ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={estilos.textoEntrar}>Entrar</Text>
+                  <Text style={estilos.textoEntrar}>Criar conta</Text>
                 )}
               </TouchableOpacity>
 
-              <View style={estilos.linhaDivisora}>
-                <View style={estilos.tracoDivisor} />
-                <Text style={estilos.textoDivisor}>OU CONTINUE COM</Text>
-                <View style={estilos.tracoDivisor} />
-              </View>
-
-              <TouchableOpacity
-                style={estilos.botaoGoogle}
-                onPress={handleGoogle}
-              >
-                <AntDesign
-                  name="google"
-                  size={18}
-                  color="#000"
-                  style={{ marginRight: 8 }}
-                />
-                <Text style={estilos.textoGoogle}>Entrar com Google</Text>
-              </TouchableOpacity>
-
               <View style={estilos.linhaRodape}>
-                <Text style={estilos.textoRodape}>Não tem uma conta? </Text>
-                <TouchableOpacity onPress={() => router.push("/TelaCadastro")}>
-                  <Text style={estilos.linkRodape}>Criar conta</Text>
+                <Text style={estilos.textoRodape}>Já tem uma conta? </Text>
+                <TouchableOpacity onPress={() => router.push("/TelaLogin")}>
+                  <Text style={estilos.linkRodape}>Entrar</Text>
                 </TouchableOpacity>
               </View>
             </View>
