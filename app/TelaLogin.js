@@ -15,6 +15,7 @@ import {
   View,
 } from "react-native";
 import { entrarComEmailSenha } from "../services/autenticacao";
+import { registrarParaNotificacoes } from "../services/notificacoes";
 import estilos from "../styles/LoginStyles";
 
 export default function NutriTrackLoginScreen() {
@@ -36,6 +37,7 @@ export default function NutriTrackLoginScreen() {
     setCarregando(true);
     try {
       await entrarComEmailSenha(email.trim(), senha);
+      await registrarParaNotificacoes();
       router.replace("/TelaInicial");
     } catch (erro) {
       setMensagemErro(erro.message);
