@@ -8,16 +8,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { buscarPerfil } from "../../services/autenticacao";
 import { buscarRefeicoes } from "../../services/refeicoes";
 import { cores } from "../../styles/Cores";
 import estilos from "../../styles/TelaInicialStyles";
-
-const METAS = {
-  calorias: 2000,
-  proteinas: 150,
-  carboidratos: 250,
-  gorduras: 65,
-};
 
 function formatarNumero(valor) {
   const numero = Number(valor);
@@ -42,6 +36,12 @@ function mesmoDia(a, b) {
 export default function TelaInicial() {
   const [carregando, setCarregando] = useState(true);
   const [mensagemErro, setMensagemErro] = useState("");
+  const [metas, setMetas] = useState({
+    calorias: 2000,
+    proteinas: 150,
+    carboidratos: 250,
+    gorduras: 65,
+  });
   const [resumo, setResumo] = useState({
     caloriasAtuais: 0,
     proteinasAtuais: 0,
@@ -53,7 +53,20 @@ export default function TelaInicial() {
   useEffect(() => {
     async function carregarResumoDoDia() {
       try {
-        const refeicoes = await buscarRefeicoes();
+        const [refeicoes, perfil] = await Promise.all([
+          buscarRefeicoes(),
+          buscarPerfil(),
+        ]);
+
+        if (perfil.meta_calorica) {
+          setMetas({
+            calorias: formatarNumero(perfil.meta_calorica),
+            proteinas: formatarNumero(perfil.meta_proteina),
+            carboidratos: formatarNumero(perfil.meta_carboidrato),
+            gorduras: formatarNumero(perfil.meta_gordura),
+          });
+        }
+
         const hoje = new Date();
 
         const refeicoesDeHoje = refeicoes
@@ -94,17 +107,17 @@ export default function TelaInicial() {
 
   const percentualMeta = Math.min(
     100,
-    Math.round((resumo.caloriasAtuais / METAS.calorias) * 100),
+    Math.round((resumo.caloriasAtuais / metas.calorias) * 100),
   );
 
   const macronutrientes = [
     {
       nome: "Proteínas",
       atual: resumo.proteinasAtuais,
-      meta: METAS.proteinas,
+      meta: metas.proteinas,
       percentual: Math.min(
         100,
-        Math.round((resumo.proteinasAtuais / METAS.proteinas) * 100),
+        Math.round((resumo.proteinasAtuais / metas.proteinas) * 100),
       ),
       icone: "food-drumstick",
       corIcone: cores.destaqueAmbar,
@@ -113,10 +126,10 @@ export default function TelaInicial() {
     {
       nome: "Carboidratos",
       atual: resumo.carboidratosAtuais,
-      meta: METAS.carboidratos,
+      meta: metas.carboidratos,
       percentual: Math.min(
         100,
-        Math.round((resumo.carboidratosAtuais / METAS.carboidratos) * 100),
+        Math.round((resumo.carboidratosAtuais / metas.carboidratos) * 100),
       ),
       icone: "grain",
       corIcone: cores.primaria,
@@ -125,10 +138,10 @@ export default function TelaInicial() {
     {
       nome: "Gorduras",
       atual: resumo.gordurasAtuais,
-      meta: METAS.gorduras,
+      meta: metas.gorduras,
       percentual: Math.min(
         100,
-        Math.round((resumo.gordurasAtuais / METAS.gorduras) * 100),
+        Math.round((resumo.gordurasAtuais / metas.gorduras) * 100),
       ),
       icone: "water",
       corIcone: cores.textoSecundario,
@@ -180,7 +193,7 @@ export default function TelaInicial() {
                     {resumo.caloriasAtuais}
                   </Text>
                   <Text style={estilos.legendaCalorias}>
-                    de {METAS.calorias} kcal
+                    de {metas.calorias} kcal
                   </Text>
                 </View>
                 <View style={estilos.percentualBox}>
