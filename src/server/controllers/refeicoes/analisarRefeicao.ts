@@ -2,7 +2,10 @@ import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { RefeicoesProvider } from "../../database/providers/refeicoes/Index";
 import { ItemRefeicao } from "../../database/types/Refeicao";
-import { analisarImagemRefeicao } from "../../shared/services";
+import {
+  analisarImagemRefeicao,
+  enviarNotificacao,
+} from "../../shared/services";
 
 export const analisarRefeicao = async (req: Request, res: Response) => {
   if (!req.file) {
@@ -59,6 +62,13 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
         erros: { default: resultado.message },
       });
     }
+
+    await enviarNotificacao({
+      usuario_id: Number(usuario_id),
+      titulo: "Refeição registrada! 🍽️",
+      mensagem: `${nomeRefeicao} adicionada com ${Math.round(analise.total_calorias)} kcal.`,
+      tipo: "feedback",
+    });
 
     return res.status(StatusCodes.OK).json(resultado);
   } catch (error) {
