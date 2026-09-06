@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
 import { RefeicoesProvider } from "../../database/providers/refeicoes/Index";
+import { UsuariosProvider } from "../../database/providers/usuarios";
 import { ItemRefeicao } from "../../database/types/Refeicao";
 import {
   analisarImagemRefeicao,
@@ -30,6 +31,10 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
   }
 
   try {
+    const totalCaloriasAntes = await RefeicoesProvider.somarCaloriasDoDia(
+      Number(usuario_id),
+    );
+
     const imagemBase64 = req.file.buffer.toString("base64");
     const mimeType = req.file.mimetype;
     const analise = await analisarImagemRefeicao(imagemBase64, mimeType);
@@ -69,6 +74,24 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
       mensagem: `${nomeRefeicao} adicionada com ${Math.round(analise.total_calorias)} kcal.`,
       tipo: "feedback",
     });
+
+    const totalCaloriasDepois = totalCaloriasAntes + analise.total_calorias;
+    const perfil = await UsuariosProvider.buscarPerfil(Number(usuario_id));
+
+    if (!(perfil instanceof Error) && perfil.meta_calorica) {
+      const cruzouAMetaAgora =
+        totalCaloriasAntes < perfil.meta_calorica &&
+        totalCaloriasDepois >= perfil.meta_calorica;
+
+      if (cruzouAMetaAgora) {
+        await enviarNotificacao({
+          usuario_id: Number(usuario_id),
+          titulo: "Meta atingida! 🎯",
+          mensagem: `Você atingiu sua meta de ${Math.round(perfil.meta_calorica)} kcal hoje.`,
+          tipo: "meta",
+        });
+      }
+    }
 
     return res.status(StatusCodes.OK).json(resultado);
   } catch (error) {
