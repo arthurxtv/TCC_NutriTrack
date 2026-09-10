@@ -5,8 +5,8 @@ import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { cores } from '../../styles/Cores';
 import estilos from '../../styles/TelaHistoricoStyles';
 import { buscarRefeicoes } from '../../services/refeicoes';
+import { buscarPerfil } from '../../services/autenticacao';
 
-const METAKCAL_DIARIA = 2000;
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -41,7 +41,7 @@ function formatarHorario(data) {
   return `${horas}:${minutos}`;
 }
 
-function agruparPorDia(refeicoes) {
+function agruparPorDia(refeicoes, metaKcalDiaria) {
   const grupos = new Map();
 
   refeicoes.forEach((refeicao) => {
@@ -61,12 +61,12 @@ function agruparPorDia(refeicoes) {
         (soma, r) => soma + formatarNumero(r.total_calorias),
         0
       );
-      const percentual = Math.min(100, Math.round((totalKcal / METAKCAL_DIARIA) * 100));
+      const percentual = Math.min(100, Math.round((totalKcal / metaKcalDiaria) * 100));
 
       return {
         rotulo: formatarRotuloDia(grupo.data),
         totalKcal,
-        metaKcal: METAKCAL_DIARIA,
+        metaKcal: metaKcalDiaria,
         quantidadeRefeicoes: grupo.refeicoes.length,
         percentual,
         refeicoes: grupo.refeicoes.map((r) => ({
@@ -99,8 +99,16 @@ export default function TelaHistorico() {
   useEffect(() => {
     async function carregarHistorico() {
       try {
-        const refeicoes = await buscarRefeicoes();
-        const dias = agruparPorDia(refeicoes);
+        const [refeicoes, perfil] = await Promise.all([
+          buscarRefeicoes(),
+          buscarPerfil(),
+        ]);
+
+        const metaKcalDiaria = perfil.meta_calorica
+          ? formatarNumero(perfil.meta_calorica)
+          : 2000;
+
+        const dias = agruparPorDia(refeicoes, metaKcalDiaria);
         setDiasHistorico(dias);
         if (dias.length > 0) setDiaExpandido(dias[0].rotulo);
       } catch (erro) {

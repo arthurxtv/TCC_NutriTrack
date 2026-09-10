@@ -1,3 +1,4 @@
-export * from './JWTservices';
-export * from './geminiServices';
-export * from './notificationService';
+export * from "./geminiServices";
+export * from "./JWTservices";
+export * from "./lembreteService";
+export * from "./notificationService";

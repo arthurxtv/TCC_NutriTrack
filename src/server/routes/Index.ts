@@ -33,6 +33,7 @@ router.patch('/usuario/completar_cadastro', autenticacao, completarPerfilValidat
 router.get('/refeicoes', autenticacao, RefeicoesController.listarRefeicoes);
 
 router.post('/notificacoes/registrar-token', autenticacao, registrarTokenValidation, NotificacoesController.registrarToken);
+router.get('/perfil', autenticacao, UsuariosController.buscarPerfil);
 
 export { router };
 

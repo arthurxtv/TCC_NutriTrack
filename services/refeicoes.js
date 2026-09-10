@@ -1,13 +1,13 @@
-import { URL_API } from './api';
-import { obterTokenSalvo } from './autenticacao';
+import { URL_API } from "./api";
+import { obterTokenSalvo } from "./autenticacao";
 
 export async function buscarRefeicoes() {
   const token = await obterTokenSalvo();
 
   const resposta = await fetch(`${URL_API}/refeicoes`, {
-    method: 'GET',
+    method: "GET",
     headers: {
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
     },
   });
@@ -15,7 +15,37 @@ export async function buscarRefeicoes() {
   const dados = await resposta.json();
 
   if (!resposta.ok) {
-    const mensagem = dados?.erros?.default || 'Não foi possível carregar o histórico.';
+    const mensagem =
+      dados?.erros?.default || "Não foi possível carregar o histórico.";
+    throw new Error(mensagem);
+  }
+
+  return dados;
+}
+
+export async function analisarRefeicao(imagemUri, nomeRefeicao) {
+  const token = await obterTokenSalvo();
+
+  const respostaImagem = await fetch(imagemUri);
+  const blobImagem = await respostaImagem.blob();
+
+  const formData = new FormData();
+  formData.append("imagem", blobImagem, "refeicao.jpg");
+  formData.append("nomeRefeicao", nomeRefeicao);
+
+  const resposta = await fetch(`${URL_API}/refeicoes/analisar`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  const dados = await resposta.json();
+
+  if (!resposta.ok) {
+    const mensagem =
+      dados?.erros?.default || "Não foi possível analisar a refeição.";
     throw new Error(mensagem);
   }
 

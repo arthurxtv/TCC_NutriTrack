@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI } from "@google/genai";
 
 const genAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -17,12 +17,14 @@ export interface AnaliseNutricional {
   total_gordura_g: number;
 }
 
-async function analisarImagemRefeicao(imagemBase64: string, mimeType: string): Promise<AnaliseNutricional> {
+async function analisarImagemRefeicao(
+  imagemBase64: string,
+  mimeType: string,
+): Promise<AnaliseNutricional> {
   const prompt = `
 Você é um nutricionista especializado em análise de imagens de refeições.
 Analise a imagem e identifique todos os alimentos presentes, estimando suas quantidades.
 Retorne APENAS um JSON válido (sem markdown, sem texto extra), no seguinte formato:
-
 {
   "alimentos": [
     {
@@ -42,28 +44,27 @@ Retorne APENAS um JSON válido (sem markdown, sem texto extra), no seguinte form
 `;
 
   const response = await genAI.models.generateContent({
-    model: 'gemini-3.5-flash',
+    model: "gemini-3.5-flash",
     contents: [
       {
-        role: 'user',
+        role: "user",
         parts: [
           { text: prompt },
-          { inlineData: { mimeType, data: imagemBase64 } }
-        ]
-      }
-    ]
+          { inlineData: { mimeType, data: imagemBase64 } },
+        ],
+      },
+    ],
   });
 
-  const texto = response.text ?? '';
-  const jsonLimpo = texto.replace(/```json\n?|```\n?/g, '').trim();
+  const texto = response.text ?? "";
+  const jsonLimpo = texto.replace(/```json\n?|```\n?/g, "").trim();
 
   try {
     return JSON.parse(jsonLimpo);
   } catch (error) {
-    console.error('Erro ao parsear resposta do Gemini:', texto);
-    throw new Error('Não foi possível interpretar a resposta da IA');
+    console.error("Erro ao parsear resposta do Gemini:", texto);
+    throw new Error("Não foi possível interpretar a resposta da IA");
   }
 }
 
 export { analisarImagemRefeicao };
-

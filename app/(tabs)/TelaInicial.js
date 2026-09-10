@@ -1,17 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, SafeAreaView, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { cores } from '../../styles/Cores';
-import estilos from '../../styles/TelaInicialStyles';
-import { buscarRefeicoes } from '../../services/refeicoes';
-
-const METAS = {
-  calorias: 2000,
-  proteinas: 150,
-  carboidratos: 250,
-  gorduras: 65,
-};
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { buscarPerfil } from "../../services/autenticacao";
+import { buscarRefeicoes } from "../../services/refeicoes";
+import { cores } from "../../styles/Cores";
+import estilos from "../../styles/TelaInicialStyles";
 
 function formatarNumero(valor) {
   const numero = Number(valor);
@@ -20,8 +20,8 @@ function formatarNumero(valor) {
 }
 
 function formatarHorario(data) {
-  const horas = String(data.getHours()).padStart(2, '0');
-  const minutos = String(data.getMinutes()).padStart(2, '0');
+  const horas = String(data.getHours()).padStart(2, "0");
+  const minutos = String(data.getMinutes()).padStart(2, "0");
   return `${horas}:${minutos}`;
 }
 
@@ -35,7 +35,13 @@ function mesmoDia(a, b) {
 
 export default function TelaInicial() {
   const [carregando, setCarregando] = useState(true);
-  const [mensagemErro, setMensagemErro] = useState('');
+  const [mensagemErro, setMensagemErro] = useState("");
+  const [metas, setMetas] = useState({
+    calorias: 2000,
+    proteinas: 150,
+    carboidratos: 250,
+    gorduras: 65,
+  });
   const [resumo, setResumo] = useState({
     caloriasAtuais: 0,
     proteinasAtuais: 0,
@@ -47,7 +53,20 @@ export default function TelaInicial() {
   useEffect(() => {
     async function carregarResumoDoDia() {
       try {
-        const refeicoes = await buscarRefeicoes();
+        const [refeicoes, perfil] = await Promise.all([
+          buscarRefeicoes(),
+          buscarPerfil(),
+        ]);
+
+        if (perfil.meta_calorica) {
+          setMetas({
+            calorias: formatarNumero(perfil.meta_calorica),
+            proteinas: formatarNumero(perfil.meta_proteina),
+            carboidratos: formatarNumero(perfil.meta_carboidrato),
+            gorduras: formatarNumero(perfil.meta_gordura),
+          });
+        }
+
         const hoje = new Date();
 
         const refeicoesDeHoje = refeicoes
@@ -58,10 +77,11 @@ export default function TelaInicial() {
           (acumulado, r) => ({
             calorias: acumulado.calorias + formatarNumero(r.total_calorias),
             proteinas: acumulado.proteinas + formatarNumero(r.total_proteinas),
-            carboidratos: acumulado.carboidratos + formatarNumero(r.total_carboidratos),
+            carboidratos:
+              acumulado.carboidratos + formatarNumero(r.total_carboidratos),
             gorduras: acumulado.gorduras + formatarNumero(r.total_gorduras),
           }),
-          { calorias: 0, proteinas: 0, carboidratos: 0, gorduras: 0 }
+          { calorias: 0, proteinas: 0, carboidratos: 0, gorduras: 0 },
         );
 
         setResumo({
@@ -87,37 +107,43 @@ export default function TelaInicial() {
 
   const percentualMeta = Math.min(
     100,
-    Math.round((resumo.caloriasAtuais / METAS.calorias) * 100)
+    Math.round((resumo.caloriasAtuais / metas.calorias) * 100),
   );
 
   const macronutrientes = [
     {
-      nome: 'Proteínas',
+      nome: "Proteínas",
       atual: resumo.proteinasAtuais,
-      meta: METAS.proteinas,
-      percentual: Math.min(100, Math.round((resumo.proteinasAtuais / METAS.proteinas) * 100)),
-      icone: 'food-drumstick',
+      meta: metas.proteinas,
+      percentual: Math.min(
+        100,
+        Math.round((resumo.proteinasAtuais / metas.proteinas) * 100),
+      ),
+      icone: "food-drumstick",
       corIcone: cores.destaqueAmbar,
       corFundoIcone: cores.fundoAmbarClaro,
     },
     {
-      nome: 'Carboidratos',
+      nome: "Carboidratos",
       atual: resumo.carboidratosAtuais,
-      meta: METAS.carboidratos,
+      meta: metas.carboidratos,
       percentual: Math.min(
         100,
-        Math.round((resumo.carboidratosAtuais / METAS.carboidratos) * 100)
+        Math.round((resumo.carboidratosAtuais / metas.carboidratos) * 100),
       ),
-      icone: 'grain',
+      icone: "grain",
       corIcone: cores.primaria,
       corFundoIcone: cores.fundoVerdeClaro,
     },
     {
-      nome: 'Gorduras',
+      nome: "Gorduras",
       atual: resumo.gordurasAtuais,
-      meta: METAS.gorduras,
-      percentual: Math.min(100, Math.round((resumo.gordurasAtuais / METAS.gorduras) * 100)),
-      icone: 'water',
+      meta: metas.gorduras,
+      percentual: Math.min(
+        100,
+        Math.round((resumo.gordurasAtuais / metas.gorduras) * 100),
+      ),
+      icone: "water",
       corIcone: cores.textoSecundario,
       corFundoIcone: cores.fundoCinzaClaro,
     },
@@ -153,14 +179,22 @@ export default function TelaInicial() {
           <>
             <View style={estilos.cartaoCalorias}>
               <View style={estilos.linhaTitulo}>
-                <MaterialCommunityIcons name="fire" size={18} color={cores.destaqueAmbar} />
+                <MaterialCommunityIcons
+                  name="fire"
+                  size={18}
+                  color={cores.destaqueAmbar}
+                />
                 <Text style={estilos.tituloCartao}>Calorias Diárias</Text>
               </View>
 
               <View style={estilos.linhaCalorias}>
                 <View>
-                  <Text style={estilos.numeroCalorias}>{resumo.caloriasAtuais}</Text>
-                  <Text style={estilos.legendaCalorias}>de {METAS.calorias} kcal</Text>
+                  <Text style={estilos.numeroCalorias}>
+                    {resumo.caloriasAtuais}
+                  </Text>
+                  <Text style={estilos.legendaCalorias}>
+                    de {metas.calorias} kcal
+                  </Text>
                 </View>
                 <View style={estilos.percentualBox}>
                   <Text style={estilos.percentualTexto}>{percentualMeta}%</Text>
@@ -169,7 +203,12 @@ export default function TelaInicial() {
               </View>
 
               <View style={estilos.trilhaBarra}>
-                <View style={[estilos.barraPreenchida, { width: `${percentualMeta}%` }]} />
+                <View
+                  style={[
+                    estilos.barraPreenchida,
+                    { width: `${percentualMeta}%` },
+                  ]}
+                />
               </View>
             </View>
 
@@ -180,9 +219,16 @@ export default function TelaInicial() {
                 <View style={estilos.linhaMacroTopo}>
                   <View style={estilos.linhaMacroInfo}>
                     <View
-                      style={[estilos.circuloIconeMacro, { backgroundColor: item.corFundoIcone }]}
+                      style={[
+                        estilos.circuloIconeMacro,
+                        { backgroundColor: item.corFundoIcone },
+                      ]}
                     >
-                      <MaterialCommunityIcons name={item.icone} size={18} color={item.corIcone} />
+                      <MaterialCommunityIcons
+                        name={item.icone}
+                        size={18}
+                        color={item.corIcone}
+                      />
                     </View>
                     <View>
                       <Text style={estilos.nomeMacro}>{item.nome}</Text>
@@ -191,7 +237,9 @@ export default function TelaInicial() {
                       </Text>
                     </View>
                   </View>
-                  <Text style={[estilos.percentualMacro, { color: item.corIcone }]}>
+                  <Text
+                    style={[estilos.percentualMacro, { color: item.corIcone }]}
+                  >
                     {item.percentual}%
                   </Text>
                 </View>
@@ -199,7 +247,10 @@ export default function TelaInicial() {
                   <View
                     style={[
                       estilos.barraPreenchida,
-                      { width: `${item.percentual}%`, backgroundColor: item.corIcone },
+                      {
+                        width: `${item.percentual}%`,
+                        backgroundColor: item.corIcone,
+                      },
                     ]}
                   />
                 </View>
@@ -210,7 +261,9 @@ export default function TelaInicial() {
               <Text style={estilos.tituloCartao}>Refeições de Hoje</Text>
 
               {resumo.refeicoesDeHoje.length === 0 && (
-                <Text style={estilos.textoVazio}>Nenhuma refeição registrada hoje.</Text>
+                <Text style={estilos.textoVazio}>
+                  Nenhuma refeição registrada hoje.
+                </Text>
               )}
 
               {resumo.refeicoesDeHoje.map((refeicao, indice) => (
@@ -218,12 +271,15 @@ export default function TelaInicial() {
                   key={`${refeicao.nome}-${indice}`}
                   style={[
                     estilos.linhaRefeicao,
-                    indice === resumo.refeicoesDeHoje.length - 1 && estilos.linhaRefeicaoSemBorda,
+                    indice === resumo.refeicoesDeHoje.length - 1 &&
+                      estilos.linhaRefeicaoSemBorda,
                   ]}
                 >
                   <View>
                     <Text style={estilos.nomeRefeicao}>{refeicao.nome}</Text>
-                    <Text style={estilos.horarioRefeicao}>{refeicao.horario}</Text>
+                    <Text style={estilos.horarioRefeicao}>
+                      {refeicao.horario}
+                    </Text>
                   </View>
                   <Text style={estilos.kcalRefeicao}>{refeicao.kcal} kcal</Text>
                 </View>
