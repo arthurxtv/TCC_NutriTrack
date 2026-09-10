@@ -65,7 +65,7 @@ const estilos = StyleSheet.create({
   progressoPreenchido: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: cores.primariaEscura,
+    backgroundColor: cores.primaria,
   },
   corpoPasso: {
     marginTop: 20,
@@ -238,14 +238,14 @@ const estilos = StyleSheet.create({
     gap: 12,
   },
   botaoPrimario: {
-    backgroundColor: cores.primariaEscura,
+    backgroundColor: cores.primaria,
     borderRadius: 10,
     paddingVertical: 15,
     alignItems: 'center',
   },
   botaoPrimarioMetade: {
     flex: 1,
-    backgroundColor: cores.primariaEscura,
+    backgroundColor: cores.primaria,
     borderRadius: 10,
     paddingVertical: 15,
     alignItems: 'center',
