@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import * as yup from 'yup';
 import { UsuariosProvider } from "../../database/providers/usuarios";
-import { senhaCriptografada } from '../../database/types/Usuario';
 import { validation } from "../../shared/middlewares";
 import { JWTservice } from '../../shared/services';
 
@@ -28,16 +27,15 @@ export const reset_password = async (req: Request<{}, {}, IBodyProps>, res: Resp
       erros: { default: 'Erro ao verificar o token' }
     });
   }
-
   if (jwtData === 'Token inválido') {
     return res.status(StatusCodes.UNAUTHORIZED).json({
       erros: { default: 'Token inválido ou expirado' }
     });
   }
 
-  const senhaHasheada = await senhaCriptografada(novaSenha);
+  //const senhaHasheada = await senhaCriptografada(novaSenha);
 
-  const resultado = await UsuariosProvider.update(Number(jwtData.uid), senhaHasheada);
+  const resultado = await UsuariosProvider.update(Number(jwtData.uid), novaSenha);
 
   if (resultado instanceof Error) {
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
@@ -45,5 +43,5 @@ export const reset_password = async (req: Request<{}, {}, IBodyProps>, res: Resp
     });
   }
 
-  return res.status(StatusCodes.OK).json({resultado: 'Senha atualizada com sucesso' });
+  return res.status(StatusCodes.OK).json({ resultado: 'Senha atualizada com sucesso' });
 };
