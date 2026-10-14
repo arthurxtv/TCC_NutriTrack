@@ -36,7 +36,7 @@ export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Res
       }
     });
   }
-  const accessToken = JWTservice.sign({ uid: result.id });
+  const accessToken = JWTservice.sign({ uid: result.id, purpose: 'reset' }, '15m');
   if(accessToken === 'JWT_SECRET não foi encontrado'){
     return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
       erros:{
@@ -52,7 +52,7 @@ export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Res
     subject: "Recuperação de senha",
     html: `<p>Use o código abaixo no app para redefinir sua senha:</p>
              <h2>${accessToken}</h2>
-             <p>Válido por 24 horas.</p>`
+             <p>Válido por 15 minutos</p>`
   })
   return res.status(StatusCodes.OK).json("Email enviado com sucesso");
   } catch (error) {
