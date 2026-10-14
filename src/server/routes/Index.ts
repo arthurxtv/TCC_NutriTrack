@@ -1,16 +1,17 @@
 import { Router } from 'express';
 import multer from 'multer';
+import { NotificacoesController } from '../controllers/notificacoes';
+import { registrarTokenValidation } from '../controllers/notificacoes/RegistrarToken';
 import { RefeicoesController } from '../controllers/refeicoes';
 import { UsuariosController } from '../controllers/usuarios';
 import { completarPerfilValidation } from '../controllers/usuarios/completarPerfil';
 import { forgot_PasswordValidation } from '../controllers/usuarios/ForgotPassword';
+import { mediaValidation } from '../controllers/usuarios/mediaRefeicao';
 import { resetPasswordValidation } from '../controllers/usuarios/resetPassword';
 import { signInValidation } from '../controllers/usuarios/SignIn';
 import { signUpValidation } from '../controllers/usuarios/SignUp';
 import { UsuariosProvider } from '../database/providers/usuarios';
 import { autenticacao } from '../shared/middlewares';
-import { NotificacoesController } from '../controllers/notificacoes';
-import { registrarTokenValidation } from '../controllers/notificacoes/RegistrarToken';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -34,6 +35,8 @@ router.get('/refeicoes', autenticacao, RefeicoesController.listarRefeicoes);
 
 router.post('/notificacoes/registrar-token', autenticacao, registrarTokenValidation, NotificacoesController.registrarToken);
 router.get('/perfil', autenticacao, UsuariosController.buscarPerfil);
+
+router.get('/mediaRefeicoes', autenticacao, mediaValidation, UsuariosController.mediaRefeicao);
 
 export { router };
 
