@@ -16,13 +16,12 @@ export const forgot_PasswordValidation  = validation ((getSchema) =>({
 }))
 
 const transported = nodemailer.createTransport({
-  host: process.env.MAILTRAP_HOST,
-  port: Number(process.env.MAILTRAP_PORT),
+  service: 'gmail',
   auth: {
-    user: process.env.MAILTRAP_USER,
-    pass: process.env.MAILTRAP_PASS
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_SENHA
   }
-})
+});
 
 export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
   const {email} = req.body;
@@ -47,7 +46,7 @@ export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Res
   
   try {
   await transported.sendMail({
-    from: "Equipe NutriTrack <NutriTrack@gmail.com>",
+    from: "Equipe NutriTrack <NutriTrack260@gmail.com>",
     to: email,
     subject: "Recuperação de senha",
     html: `<p>Use o código abaixo no app para redefinir sua senha:</p>
