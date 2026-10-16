@@ -1,7 +1,7 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   SafeAreaView,
   ScrollView,
@@ -11,25 +11,108 @@ import {
   View,
 } from "react-native";
 import { sairDaConta } from "../../services/autenticacao";
+import { buscarPerfil } from "../../services/perfil";
+import { buscarRefeicoes } from "../../services/refeicoes";
 import { cores } from "../../styles/Cores";
 import estilos from "../../styles/TelaPerfilStyles";
+import { OBJETIVOS } from "../../utils/opcoesPerfil";
 
 const itensConta = [
-  "Editar Perfil",
-  "Histórico de Refeições",
-  "Minhas Metas",
-  "Configurações Avançadas",
+  { rotulo: "Editar Perfil", rota: "/EditarPerfil" },
+  { rotulo: "Histórico de Refeições", rota: "/TelaHistorico" },
+  { rotulo: "Minhas Metas", rota: "/MinhasMetas" },
+  { rotulo: "Configurações Avançadas", rota: "/ConfiguracoesAvancadas" },
 ];
+
+function calcularIdade(dataNascimento) {
+  if (!dataNascimento) return null;
+  const nascimento = new Date(dataNascimento);
+  if (Number.isNaN(nascimento.getTime())) return null;
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - nascimento.getFullYear();
+  const aindaNaoFezAniversario =
+    hoje.getMonth() < nascimento.getMonth() ||
+    (hoje.getMonth() === nascimento.getMonth() &&
+      hoje.getDate() < nascimento.getDate());
+  if (aindaNaoFezAniversario) idade -= 1;
+  return idade;
+}
+
+function calcularImc(peso, altura) {
+  const pesoNumero = Number(peso);
+  let alturaMetros = Number(altura);
+  if (!pesoNumero || !alturaMetros) return null;
+  if (alturaMetros > 3) alturaMetros = alturaMetros / 100;
+  return pesoNumero / (alturaMetros * alturaMetros);
+}
+
+function formatarDecimal(valor) {
+  return Number(valor).toLocaleString("pt-BR", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  });
+}
+
+function contarDiasMonitorados(refeicoes) {
+  const dias = new Set(
+    refeicoes.map((refeicao) => new Date(refeicao.criada_em).toDateString())
+  );
+  return dias.size;
+}
 
 export default function PerfilScreen() {
   const router = useRouter();
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(true);
   const [modoEscuroAtivo, setModoEscuroAtivo] = useState(false);
+  const [perfil, setPerfil] = useState(null);
+  const [diasMonitorados, setDiasMonitorados] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+
+      const carregar = async () => {
+        const [resultadoPerfil, resultadoRefeicoes] = await Promise.allSettled([
+          buscarPerfil(),
+          buscarRefeicoes(),
+        ]);
+
+        if (!ativo) return;
+
+        if (resultadoPerfil.status === "fulfilled") {
+          setPerfil(resultadoPerfil.value);
+        }
+
+        if (resultadoRefeicoes.status === "fulfilled") {
+          setDiasMonitorados(contarDiasMonitorados(resultadoRefeicoes.value));
+        }
+      };
+
+      carregar();
+
+      return () => {
+        ativo = false;
+      };
+    }, [])
+  );
 
   const handleSair = async () => {
     await sairDaConta();
     router.replace("/TelaLogin");
   };
+
+  const idade = calcularIdade(perfil?.data_de_nascimento);
+  const imc = calcularImc(perfil?.peso, perfil?.altura);
+  const objetivoAtual = OBJETIVOS.find(
+    (objetivo) => objetivo.valor === perfil?.objetivo_principal
+  );
+  const metaCalorica = Number(perfil?.meta_calorica) || 2000;
+
+  const textoNome = perfil?.nome_completo || "Usuário";
+  const textoIdade = idade !== null ? `${idade} anos` : "";
+  const textoPeso = perfil?.peso ? formatarDecimal(perfil.peso) : "-";
+  const textoImc = imc !== null ? formatarDecimal(imc) : "-";
+  const textoDias = diasMonitorados !== null ? String(diasMonitorados) : "-";
 
   return (
     <SafeAreaView style={estilos.areaSegura}>
@@ -46,8 +129,8 @@ export default function PerfilScreen() {
           <View style={estilos.circuloAvatar}>
             <Feather name="user" size={40} color="#fff" />
           </View>
-          <Text style={estilos.nomeUsuario}>Usuário</Text>
-          <Text style={estilos.subtituloUsuario}>anos</Text>
+          <Text style={estilos.nomeUsuario}>{textoNome}</Text>
+          <Text style={estilos.subtituloUsuario}>{textoIdade}</Text>
         </LinearGradient>
 
         <View style={estilos.corpo}>
@@ -58,17 +141,17 @@ export default function PerfilScreen() {
                 size={20}
                 color={cores.primaria}
               />
-              <Text style={estilos.valorEstatistica} />
+              <Text style={estilos.valorEstatistica}>{textoPeso}</Text>
               <Text style={estilos.rotuloEstatistica}>kg</Text>
             </View>
             <View style={estilos.cartaoEstatistica}>
               <Feather name="award" size={20} color={cores.primaria} />
-              <Text style={estilos.valorEstatistica}>0</Text>
+              <Text style={estilos.valorEstatistica}>{textoImc}</Text>
               <Text style={estilos.rotuloEstatistica}>IMC</Text>
             </View>
             <View style={estilos.cartaoEstatistica}>
               <Feather name="calendar" size={20} color={cores.primaria} />
-              <Text style={estilos.valorEstatistica}>15</Text>
+              <Text style={estilos.valorEstatistica}>{textoDias}</Text>
               <Text style={estilos.rotuloEstatistica}>dias</Text>
             </View>
           </View>
@@ -78,13 +161,16 @@ export default function PerfilScreen() {
               <Feather name="target" size={18} color={cores.primaria} />
               <Text style={estilos.tituloCartao}>Meu Objetivo</Text>
             </View>
-            <TouchableOpacity style={estilos.itemDestacado}>
+            <TouchableOpacity
+              style={estilos.itemDestacado}
+              onPress={() => router.push("/MinhasMetas")}
+            >
               <View>
                 <Text style={estilos.itemDestacadoTitulo}>
-                  Definir objetivo
+                  {objetivoAtual ? objetivoAtual.rotulo : "Definir objetivo"}
                 </Text>
                 <Text style={estilos.itemDestacadoSubtitulo}>
-                  Meta diária: 2000 kcal
+                  Meta diária: {metaCalorica} kcal
                 </Text>
               </View>
               <Feather
@@ -144,13 +230,14 @@ export default function PerfilScreen() {
             <Text style={estilos.tituloCartao}>Conta</Text>
             {itensConta.map((item, indice) => (
               <TouchableOpacity
-                key={item}
+                key={item.rotulo}
                 style={[
                   estilos.itemConta,
                   indice === itensConta.length - 1 && estilos.itemContaSemBorda,
                 ]}
+                onPress={() => router.push(item.rota)}
               >
-                <Text style={estilos.textoItemConta}>{item}</Text>
+                <Text style={estilos.textoItemConta}>{item.rotulo}</Text>
                 <Feather
                   name="chevron-right"
                   size={18}
