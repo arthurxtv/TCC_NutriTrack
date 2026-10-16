@@ -26,6 +26,10 @@
       "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
+    "notification": {
+      "vapidPublicKey": "BHPsex_APUn4W53BAkrKltASH8yykOjl4V39sXiWuFpBXCbepWZwDnFyo6l_7j4l5Sfwe6DXL3Y9kE9WvKlz2C4",
+      "serviceWorkerPath": "/service-worker.js"
+    },
     "plugins": [
       "expo-router",
       [

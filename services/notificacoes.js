@@ -14,35 +14,47 @@ Notifications.setNotificationHandler({
 });
 
 export async function registrarParaNotificacoes() {
-  if (!Device.isDevice) {
-    console.log('Notificações push só funcionam em dispositivos físicos.');
-    return;
+  try {
+    if (Platform.OS !== 'web' && !Device.isDevice) {
+      console.log('Notificações push só funcionam em dispositivos físicos.');
+      return;
+    }
+
+    const { status: statusExistente } = await Notifications.getPermissionsAsync();
+    let statusFinal = statusExistente;
+
+    if (statusExistente !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      statusFinal = status;
+    }
+
+    if (statusFinal !== 'granted') {
+      console.log('Permissão de notificação negada pelo usuário.');
+      return;
+    }
+
+    let tokenParaEnviar;
+
+    if (Platform.OS === 'web') {
+      const tokenWeb = await Notifications.getDevicePushTokenAsync();
+      tokenParaEnviar = JSON.stringify(tokenWeb.data);
+    } else {
+      const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+      const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId });
+      tokenParaEnviar = pushToken;
+    }
+
+    if (Platform.OS === 'android') {
+      Notifications.setNotificationChannelAsync('default', {
+        name: 'default',
+        importance: Notifications.AndroidImportance.MAX,
+      });
+    }
+
+    await enviarTokenParaBackend(tokenParaEnviar);
+  } catch (erro) {
+    console.log('Falha ao registrar notificações:', erro.message);
   }
-
-  const { status: statusExistente } = await Notifications.getPermissionsAsync();
-  let statusFinal = statusExistente;
-
-  if (statusExistente !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    statusFinal = status;
-  }
-
-  if (statusFinal !== 'granted') {
-    console.log('Permissão de notificação negada pelo usuário.');
-    return;
-  }
-
-  const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-  const { data: pushToken } = await Notifications.getExpoPushTokenAsync({ projectId });
-
-  if (Platform.OS === 'android') {
-    Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
-      importance: Notifications.AndroidImportance.MAX,
-    });
-  }
-
-  await enviarTokenParaBackend(pushToken);
 }
 
 async function enviarTokenParaBackend(token) {

@@ -28,5 +28,5 @@ export const signUp = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
     });
   }
 
-  return res.send(StatusCodes.CREATED).json(result);
+  return res.status(StatusCodes.CREATED).json(result);
 }
