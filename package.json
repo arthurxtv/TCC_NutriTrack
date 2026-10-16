@@ -5,7 +5,9 @@
   "license": "MIT",
   "private": true,
   "scripts": {
-    "dev": "ts-node-dev --project src/tsconfig.json src/index.ts"
+    "dev": "ts-node-dev --project src/tsconfig.json src/index.ts",
+    "build": "tsc -p src/tsconfig.json",
+    "start": "node build/index.js"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
