@@ -1,1 +1,1 @@
-export const URL_API = 'http://localhost:5050';
+export const URL_API = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5050';
