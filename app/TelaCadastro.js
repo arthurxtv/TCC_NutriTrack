@@ -16,6 +16,7 @@ import { cadastrarUsuario, entrarComEmailSenha } from '../services/autenticacao'
 import { completarPerfil } from '../services/perfil';
 import { cores } from '../styles/Cores';
 import estilos from '../styles/TelaCadastroStyles';
+import { dataBRValida, mascararData } from '../utils/formatacao';
 
 const NIVEIS_ATIVIDADE = [
   { chave: 'sedentario', titulo: 'Sedentário', subtitulo: 'Pouco ou nenhum exercício' },
@@ -87,6 +88,10 @@ export default function TelaCadastro() {
   const validarPasso2 = () => {
     if (!sexo || !dataNascimento.trim() || !altura.trim() || !peso.trim() || !nivelAtividade) {
       setMensagemErro('Preencha todos os campos.');
+      return false;
+    }
+    if (!dataBRValida(dataNascimento)) {
+      setMensagemErro('Informe uma data de nascimento válida (DD/MM/AAAA).');
       return false;
     }
     return true;
@@ -276,8 +281,9 @@ export default function TelaCadastro() {
                   placeholder="dd/mm/aaaa"
                   placeholderTextColor="#9a9a9a"
                   value={dataNascimento}
-                  onChangeText={setDataNascimento}
+                  onChangeText={(texto) => setDataNascimento(mascararData(texto))}
                   keyboardType="numeric"
+                  maxLength={10}
                 />
 
                 <View style={estilos.linhaOpcoesDuplas}>
