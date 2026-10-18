@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   SafeAreaView,
@@ -50,60 +50,62 @@ export default function TelaInicial() {
     refeicoesDeHoje: [],
   });
 
-  useEffect(() => {
-    async function carregarResumoDoDia() {
-      try {
-        const [refeicoes, perfil] = await Promise.all([
-          buscarRefeicoes(),
-          buscarPerfil(),
-        ]);
+  useFocusEffect(
+      useCallback(() => {
+      async function carregarResumoDoDia() {
+        try {
+          const [refeicoes, perfil] = await Promise.all([
+            buscarRefeicoes(),
+            buscarPerfil(),
+          ]);
 
-        if (perfil.meta_calorica) {
-          setMetas({
-            calorias: formatarNumero(perfil.meta_calorica),
-            proteinas: formatarNumero(perfil.meta_proteina),
-            carboidratos: formatarNumero(perfil.meta_carboidrato),
-            gorduras: formatarNumero(perfil.meta_gordura),
+          if (perfil.meta_calorica) {
+            setMetas({
+              calorias: formatarNumero(perfil.meta_calorica),
+              proteinas: formatarNumero(perfil.meta_proteina),
+              carboidratos: formatarNumero(perfil.meta_carboidrato),
+              gorduras: formatarNumero(perfil.meta_gordura),
+            });
+          }
+
+          const hoje = new Date();
+
+          const refeicoesDeHoje = refeicoes
+            .filter((r) => mesmoDia(new Date(r.criada_em), hoje))
+            .sort((a, b) => new Date(a.criada_em) - new Date(b.criada_em));
+
+          const totais = refeicoesDeHoje.reduce(
+            (acumulado, r) => ({
+              calorias: acumulado.calorias + formatarNumero(r.total_calorias),
+              proteinas: acumulado.proteinas + formatarNumero(r.total_proteinas),
+              carboidratos:
+                acumulado.carboidratos + formatarNumero(r.total_carboidratos),
+              gorduras: acumulado.gorduras + formatarNumero(r.total_gorduras),
+            }),
+            { calorias: 0, proteinas: 0, carboidratos: 0, gorduras: 0 },
+          );
+
+          setResumo({
+            caloriasAtuais: totais.calorias,
+            proteinasAtuais: totais.proteinas,
+            carboidratosAtuais: totais.carboidratos,
+            gordurasAtuais: totais.gorduras,
+            refeicoesDeHoje: refeicoesDeHoje.map((r) => ({
+              nome: r.nomeRefeicao,
+              horario: formatarHorario(new Date(r.criada_em)),
+              kcal: formatarNumero(r.total_calorias),
+            })),
           });
+        } catch (erro) {
+          setMensagemErro(erro.message);
+        } finally {
+          setCarregando(false);
         }
-
-        const hoje = new Date();
-
-        const refeicoesDeHoje = refeicoes
-          .filter((r) => mesmoDia(new Date(r.criada_em), hoje))
-          .sort((a, b) => new Date(a.criada_em) - new Date(b.criada_em));
-
-        const totais = refeicoesDeHoje.reduce(
-          (acumulado, r) => ({
-            calorias: acumulado.calorias + formatarNumero(r.total_calorias),
-            proteinas: acumulado.proteinas + formatarNumero(r.total_proteinas),
-            carboidratos:
-              acumulado.carboidratos + formatarNumero(r.total_carboidratos),
-            gorduras: acumulado.gorduras + formatarNumero(r.total_gorduras),
-          }),
-          { calorias: 0, proteinas: 0, carboidratos: 0, gorduras: 0 },
-        );
-
-        setResumo({
-          caloriasAtuais: totais.calorias,
-          proteinasAtuais: totais.proteinas,
-          carboidratosAtuais: totais.carboidratos,
-          gordurasAtuais: totais.gorduras,
-          refeicoesDeHoje: refeicoesDeHoje.map((r) => ({
-            nome: r.nomeRefeicao,
-            horario: formatarHorario(new Date(r.criada_em)),
-            kcal: formatarNumero(r.total_calorias),
-          })),
-        });
-      } catch (erro) {
-        setMensagemErro(erro.message);
-      } finally {
-        setCarregando(false);
       }
-    }
 
-    carregarResumoDoDia();
-  }, []);
+      carregarResumoDoDia();
+    }, [])
+  );
 
   const percentualMeta = Math.min(
     100,
