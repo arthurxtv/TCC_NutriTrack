@@ -6,7 +6,6 @@ import { JWTservice } from "../services";
 
 export const autenticacao : RequestHandler = async(req, res, next) => {
   const { authorization } = req.headers;
-  console.log(req.headers);
   if(!authorization){
     return res.status(StatusCodes.UNAUTHORIZED).json({
       errors : {default : "Não autenticado"}
@@ -33,7 +32,6 @@ export const autenticacao : RequestHandler = async(req, res, next) => {
       errors : {default : "Não autenticado"}
     })
   }
-  console.log(jwtData);
   req.usuarioId = Number(jwtData.uid);
   return next();
 }

@@ -1,8 +1,13 @@
 import { Tabs } from 'expo-router';
-import React from 'react';
+import React, { useEffect } from 'react';
 import BarraNavegacao from '../../components/BarraNavegacao';
+import { registrarParaNotificacoes } from '../../services/notificacoes';
 
 export default function TabLayout() {
+  useEffect(() => {
+    registrarParaNotificacoes().catch(() => {});
+  }, []);
+
   return (
     <Tabs
       screenOptions={{ headerShown: false }}
