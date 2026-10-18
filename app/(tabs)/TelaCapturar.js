@@ -8,6 +8,7 @@ import {
   Alert,
   Image,
   SafeAreaView,
+  ScrollView,
   Text,
   TextInput,
   TouchableOpacity,
@@ -21,14 +22,15 @@ export default function CapturarRefeicaoScreen() {
   const [imagemSelecionada, setImagemSelecionada] = useState(null);
   const [nomeRefeicao, setNomeRefeicao] = useState("");
   const [carregando, setCarregando] = useState(false);
+  const [resultado, setResultado] = useState(null);
 
   const redimensionarImagem = async (uri) => {
-    const resultado = await ImageManipulator.manipulateAsync(
+    const resultadoImagem = await ImageManipulator.manipulateAsync(
       uri,
       [{ resize: { width: 800 } }],
       { compress: 0.6, format: ImageManipulator.SaveFormat.JPEG },
     );
-    return resultado.uri;
+    return resultadoImagem.uri;
   };
 
   const abrirCamera = async () => {
@@ -42,28 +44,28 @@ export default function CapturarRefeicaoScreen() {
       return;
     }
 
-    const resultado = await ImagePicker.launchCameraAsync({
+    const resposta = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 0.5,
     });
 
-    if (!resultado.canceled) {
+    if (!resposta.canceled) {
       const uriRedimensionada = await redimensionarImagem(
-        resultado.assets[0].uri,
+        resposta.assets[0].uri,
       );
       setImagemSelecionada(uriRedimensionada);
     }
   };
 
   const abrirGaleria = async () => {
-    const resultado = await ImagePicker.launchImageLibraryAsync({
+    const resposta = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       quality: 0.5,
     });
 
-    if (!resultado.canceled) {
+    if (!resposta.canceled) {
       const uriRedimensionada = await redimensionarImagem(
-        resultado.assets[0].uri,
+        resposta.assets[0].uri,
       );
       setImagemSelecionada(uriRedimensionada);
     }
@@ -82,17 +84,78 @@ export default function CapturarRefeicaoScreen() {
 
     setCarregando(true);
     try {
-      await analisarRefeicao(imagemSelecionada, nomeRefeicao.trim());
-      Alert.alert("Sucesso", "Refeição analisada e registrada!");
+      const resposta = await analisarRefeicao(
+        imagemSelecionada,
+        nomeRefeicao.trim(),
+      );
+      setResultado(resposta);
       setImagemSelecionada(null);
       setNomeRefeicao("");
-      router.replace("/TelaInicial");
     } catch (erro) {
       Alert.alert("Erro", erro.message);
     } finally {
       setCarregando(false);
     }
   };
+
+  const arredondar = (valor) => Math.round(Number(valor) || 0);
+
+  if (resultado) {
+    return (
+      <SafeAreaView style={estilos.areaSegura}>
+        <ScrollView contentContainerStyle={{ padding: 20 }}>
+          <Text style={estilos.titulo}>{resultado.nomeRefeicao}</Text>
+
+          <View
+            style={{
+              backgroundColor: "#fff",
+              borderRadius: 16,
+              padding: 16,
+              marginTop: 16,
+            }}
+          >
+            <Text style={{ color: "#000", fontSize: 32, fontWeight: "bold" }}>
+              {arredondar(resultado.total_calorias)} kcal
+            </Text>
+            <Text style={{ color: "#333", marginTop: 8 }}>
+              Proteínas {arredondar(resultado.total_proteinas)}g ·
+              Carboidratos {arredondar(resultado.total_carboidratos)}g ·
+              Gorduras {arredondar(resultado.total_gorduras)}g
+            </Text>
+          </View>
+
+          {(resultado.itensNewRefeicao || []).map((item, indice) => (
+            <View
+              key={`${item.nome}-${indice}`}
+              style={{
+                backgroundColor: "#fff",
+                borderRadius: 12,
+                padding: 12,
+                marginTop: 10,
+              }}
+            >
+              <Text style={{ color: "#000", fontWeight: "600" }}>
+                {item.nome}
+              </Text>
+              <Text style={{ color: "#555" }}>
+                {item.quantidade_estimada} · {arredondar(item.calorias)} kcal
+              </Text>
+            </View>
+          ))}
+
+          <TouchableOpacity
+            style={[estilos.botaoAbrirCamera, { marginTop: 20 }]}
+            onPress={() => {
+              setResultado(null);
+              router.replace("/TelaInicial");
+            }}
+          >
+            <Text style={estilos.textoBotaoAbrirCamera}>Ver no início</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={estilos.areaSegura}>
