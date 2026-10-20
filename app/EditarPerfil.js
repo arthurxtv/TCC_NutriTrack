@@ -10,8 +10,8 @@ import {
 } from 'react-native';
 import CabecalhoTela from '../components/CabecalhoTela';
 import { buscarPerfil, completarPerfil, montarPayloadPerfil } from '../services/perfil';
-import { cores } from '../styles/Cores';
-import estilos from '../styles/FormularioStyles';
+import criarEstilos from '../styles/FormularioStyles';
+import { useEstilos } from '../contexts/AppTheme';
 import {
   dataBRParaISO,
   dataBRValida,
@@ -23,6 +23,7 @@ import {
 import { NIVEIS_ATIVIDADE, SEXOS } from '../utils/opcoesPerfil';
 
 export default function EditarPerfil() {
+  const { cores, estilos } = useEstilos(criarEstilos);
   const [perfil, setPerfil] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);

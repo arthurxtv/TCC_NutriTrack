@@ -14,12 +14,13 @@ import CabecalhoTela from '../components/CabecalhoTela';
 import { sairDaConta } from '../services/autenticacao';
 import { excluirConta } from '../services/conta';
 import { buscarPerfil } from '../services/perfil';
-import { cores } from '../styles/Cores';
-import estilos from '../styles/FormularioStyles';
+import criarEstilos from '../styles/FormularioStyles';
+import { useEstilos } from '../contexts/AppTheme';
 
 const PALAVRA_CONFIRMACAO = 'EXCLUIR';
 
 export default function ConfiguracoesAvancadas() {
+  const { cores, estilos } = useEstilos(criarEstilos);
   const router = useRouter();
   const [perfil, setPerfil] = useState(null);
   const [carregando, setCarregando] = useState(true);

@@ -13,5 +13,27 @@ export const cores = {
   textoTerciario: '#b0b0b0',
   bordaClara: '#e5e5e5',
   trilhaBarra: '#e8e8e8',
+  navegacaoFundo: 'rgba(255,255,255,0.85)',
+  navegacaoBorda: 'rgba(255,255,255,0.5)',
+  navegacaoBrilho: 'rgba(255,255,255,0.25)',
   pretoModal: '#000000',
-}; 
+};
+
+export const coresEscuras = {
+  ...cores,
+  primaria: '#4bc995',
+  secundaria: '#32ae7c',
+  fundoAmbarClaro: '#3b2c1b',
+  fundoVerdeClaro: '#173d30',
+  fundoCinzaClaro: '#303936',
+  fundoPagina: '#111a16',
+  cartaoFundo: '#1d2923',
+  textoPrincipal: '#f0f5f2',
+  textoSecundario: '#b4c4bb',
+  textoTerciario: '#9aac9f',
+  bordaClara: '#3c4c42',
+  trilhaBarra: '#35433b',
+  navegacaoFundo: 'rgba(29,41,35,0.95)',
+  navegacaoBorda: '#3c4c42',
+  navegacaoBrilho: 'rgba(255,255,255,0.04)',
+};

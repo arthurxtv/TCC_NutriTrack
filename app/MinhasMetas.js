@@ -17,8 +17,8 @@ import {
   dadosCorporaisCompletos,
   montarPayloadPerfil,
 } from '../services/perfil';
-import { cores } from '../styles/Cores';
-import estilos from '../styles/FormularioStyles';
+import criarEstilos from '../styles/FormularioStyles';
+import { useEstilos } from '../contexts/AppTheme';
 import { lerNumero, textoNumero } from '../utils/formatacao';
 import { calcularMacrosEmGramas, OBJETIVOS } from '../utils/opcoesPerfil';
 
@@ -26,6 +26,7 @@ const CALORIAS_MINIMAS = 1200;
 const CALORIAS_MAXIMAS = 4500;
 
 export default function MinhasMetas() {
+  const { cores, estilos } = useEstilos(criarEstilos);
   const [perfil, setPerfil] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);

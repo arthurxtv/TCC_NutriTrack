@@ -31,6 +31,8 @@ router.post('/refeicoes/analisar', autenticacao, upload.single('imagem'), Refeic
 
 router.patch('/usuario/completar_cadastro', autenticacao, completarPerfilValidation, UsuariosController.completarPerfil);
 
+router.post('/refeicoes', autenticacao, RefeicoesController.registrarRefeicao);
+
 router.get('/refeicoes', autenticacao, RefeicoesController.listarRefeicoes);
 
 router.post('/notificacoes/registrar-token', autenticacao, registrarTokenValidation, NotificacoesController.registrarToken);

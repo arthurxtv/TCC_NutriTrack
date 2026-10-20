@@ -2,8 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
-import { cores } from '../styles/Cores';
-import estilos from '../styles/BarraNavegacaoStyles';
+import criarEstilos from '../styles/BarraNavegacaoStyles';
+import { useEstilos } from '../contexts/AppTheme';
 
 const configuracaoAbas = {
   TelaInicial: { rotulo: 'Home', icone: 'home' },
@@ -14,6 +14,7 @@ const configuracaoAbas = {
 };
 
 export default function BarraNavegacao({ state, navigation }) {
+  const { cores, estilos, modoEscuro } = useEstilos(criarEstilos);
   const rotasVisiveis = state.routes.filter((rota) => configuracaoAbas[rota.name]);
   const rotaDestaque = rotasVisiveis.find((rota) => configuracaoAbas[rota.name].destaque);
   const rotaDestacaFocada = rotaDestaque && state.routes[state.index].key === rotaDestaque.key;
@@ -24,7 +25,7 @@ export default function BarraNavegacao({ state, navigation }) {
 
   return (
     <View style={estilos.container}>
-      <BlurView intensity={60} tint="light" style={estilos.blur}>
+      <BlurView intensity={60} tint={modoEscuro ? 'dark' : 'light'} style={estilos.blur}>
         <View style={estilos.camadaBrilho} />
         <View style={estilos.linhaAbas}>
           {rotasVisiveis.map((rota) => {

@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { cadastrarUsuario, entrarComEmailSenha } from '../services/autenticacao';
 import { completarPerfil } from '../services/perfil';
-import { cores } from '../styles/Cores';
-import estilos from '../styles/TelaCadastroStyles';
+import criarEstilos from '../styles/TelaCadastroStyles';
+import { useEstilos } from '../contexts/AppTheme';
 import { dataBRValida, mascararData } from '../utils/formatacao';
 
 const NIVEIS_ATIVIDADE = [
@@ -48,6 +48,7 @@ function converterPercentualParaGramas(percentual, calorias, caloriasPorGrama) {
 }
 
 export default function TelaCadastro() {
+  const { cores, estilos } = useEstilos(criarEstilos);
   const router = useRouter();
   const [passo, setPasso] = useState(1);
   const [carregando, setCarregando] = useState(false);

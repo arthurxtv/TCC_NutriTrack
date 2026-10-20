@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
+  Alert,
   SafeAreaView,
   ScrollView,
   Switch,
@@ -13,8 +14,8 @@ import {
 import { sairDaConta } from "../../services/autenticacao";
 import { buscarPerfil } from "../../services/perfil";
 import { buscarRefeicoes } from "../../services/refeicoes";
-import { cores } from "../../styles/Cores";
-import estilos from "../../styles/TelaPerfilStyles";
+import criarEstilos from '../../styles/TelaPerfilStyles';
+import { useEstilos } from '../../contexts/AppTheme';
 import { OBJETIVOS } from "../../utils/opcoesPerfil";
 
 const itensConta = [
@@ -61,9 +62,9 @@ function contarDiasMonitorados(refeicoes) {
 }
 
 export default function PerfilScreen() {
+  const { cores, estilos, modoEscuro, alterarModoEscuro } = useEstilos(criarEstilos);
   const router = useRouter();
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(true);
-  const [modoEscuroAtivo, setModoEscuroAtivo] = useState(false);
   const [perfil, setPerfil] = useState(null);
   const [diasMonitorados, setDiasMonitorados] = useState(null);
 
@@ -218,8 +219,8 @@ export default function PerfilScreen() {
                 </View>
               </View>
               <Switch
-                value={modoEscuroAtivo}
-                onValueChange={setModoEscuroAtivo}
+                value={modoEscuro}
+                onValueChange={(ativo) => alterarModoEscuro(ativo).catch(() => Alert.alert("Tema", "Não foi possível salvar a preferência. Tente novamente."))}
                 trackColor={{ false: cores.trilhaBarra, true: cores.primaria }}
                 thumbColor="#fff"
               />
