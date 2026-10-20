@@ -1,10 +1,9 @@
 import { StyleSheet } from 'react-native';
-import { cores } from './Cores';
 
-export default StyleSheet.create({
+export default (cores) => StyleSheet.create({
   areaSegura: {
     flex: 1,
-    backgroundColor: '#F2F2F2',
+    backgroundColor: cores.fundoPagina,
   },
   conteudo: {
     padding: 16,
@@ -21,7 +20,7 @@ export default StyleSheet.create({
     justifyContent: 'center',
   },
   cartao: {
-    backgroundColor: '#fff',
+    backgroundColor: cores.cartaoFundo,
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
@@ -53,7 +52,7 @@ export default StyleSheet.create({
     marginTop: 14,
   },
   entrada: {
-    backgroundColor: '#E8F0FE',
+    backgroundColor: cores.fundoCinzaClaro,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -61,7 +60,7 @@ export default StyleSheet.create({
     color: cores.textoPrincipal,
   },
   entradaDesabilitada: {
-    backgroundColor: '#F0ECE5',
+    backgroundColor: cores.fundoPagina,
     color: cores.textoSecundario,
   },
   linhaDupla: {
@@ -83,12 +82,12 @@ export default StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: '#F0ECE5',
+    backgroundColor: cores.fundoPagina,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   chipAtivo: {
-    backgroundColor: '#E3F5EC',
+    backgroundColor: cores.fundoVerdeClaro,
     borderColor: cores.primaria,
   },
   textoChip: {
@@ -97,18 +96,18 @@ export default StyleSheet.create({
     color: cores.textoPrincipal,
   },
   textoChipAtivo: {
-    color: '#0F3D30',
+    color: cores.textoPrincipal,
   },
   opcaoLista: {
     padding: 12,
     borderRadius: 12,
-    backgroundColor: '#F0ECE5',
+    backgroundColor: cores.fundoPagina,
     marginBottom: 8,
     borderWidth: 1,
     borderColor: 'transparent',
   },
   opcaoListaAtiva: {
-    backgroundColor: '#E3F5EC',
+    backgroundColor: cores.fundoVerdeClaro,
     borderColor: cores.primaria,
   },
   tituloOpcao: {

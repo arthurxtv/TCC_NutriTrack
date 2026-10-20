@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, SafeAreaView, Text, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, SafeAreaView, Text, TouchableOpacity, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { cores } from '../../styles/Cores';
-import estilos from '../../styles/TelaHistoricoStyles';
-import { buscarRefeicoes } from '../../services/refeicoes';
-import { buscarPerfil } from '../../services/autenticacao';
+import criarEstilos from '../../styles/TelaHistoricoStyles';
+import { useEstilos } from '../../contexts/AppTheme';
+import { useDadosRefeicoes } from '../../hooks/use-dados-refeicoes';
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -90,39 +89,15 @@ function agruparPorDia(refeicoes, metaKcalDiaria) {
 }
 
 export default function TelaHistorico() {
-  const [diasHistorico, setDiasHistorico] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [mensagemErro, setMensagemErro] = useState('');
-  const [diaExpandido, setDiaExpandido] = useState(null);
+  const { cores, estilos } = useEstilos(criarEstilos);
+  const { refeicoes, perfil, carregando, mensagemErro, atualizar } = useDadosRefeicoes();
+  const diasHistorico = useMemo(() => agruparPorDia(refeicoes, Number(perfil?.meta_calorica) || 2000), [refeicoes, perfil]);
+  const [diaExpandido, setDiaExpandido] = useState(undefined);
   const [refeicaoExpandida, setRefeicaoExpandida] = useState(null);
 
-  useEffect(() => {
-    async function carregarHistorico() {
-      try {
-        const [refeicoes, perfil] = await Promise.all([
-          buscarRefeicoes(),
-          buscarPerfil(),
-        ]);
-
-        const metaKcalDiaria = perfil.meta_calorica
-          ? formatarNumero(perfil.meta_calorica)
-          : 2000;
-
-        const dias = agruparPorDia(refeicoes, metaKcalDiaria);
-        setDiasHistorico(dias);
-        if (dias.length > 0) setDiaExpandido(dias[0].rotulo);
-      } catch (erro) {
-        setMensagemErro(erro.message);
-      } finally {
-        setCarregando(false);
-      }
-    }
-
-    carregarHistorico();
-  }, []);
-
   const alternarDia = (rotulo) => {
-    setDiaExpandido(diaExpandido === rotulo ? null : rotulo);
+    const atual = diaExpandido === undefined ? diasHistorico[0]?.rotulo : diaExpandido;
+    setDiaExpandido(atual === rotulo ? null : rotulo);
   };
 
   const alternarRefeicao = (chave) => {
@@ -145,6 +120,7 @@ export default function TelaHistorico() {
         style={estilos.conteudo}
         contentContainerStyle={estilos.conteudoInterno}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={carregando} onRefresh={atualizar} tintColor={cores.primaria} />}
       >
         {carregando && (
           <View style={estilos.containerCarregando}>
@@ -162,7 +138,7 @@ export default function TelaHistorico() {
 
         {!carregando &&
           diasHistorico.map((dia) => {
-            const expandido = diaExpandido === dia.rotulo;
+            const expandido = diaExpandido === undefined ? dia === diasHistorico[0] : diaExpandido === dia.rotulo;
             return (
               <View key={dia.rotulo} style={estilos.cartaoDia}>
                 <TouchableOpacity

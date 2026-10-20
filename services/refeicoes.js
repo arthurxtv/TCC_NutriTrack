@@ -51,3 +51,17 @@ export async function analisarRefeicao(imagemUri, nomeRefeicao) {
 
   return dados;
 }
+
+export async function registrarRefeicaoManual(nomeRefeicao, itens) {
+  const token = await obterTokenSalvo();
+  const resposta = await fetch(`${URL_API}/refeicoes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ nomeRefeicao, itens }),
+  });
+  const dados = await resposta.json();
+  if (!resposta.ok) {
+    throw new Error(dados?.erros?.default || dados?.errors?.default || 'Não foi possível salvar a refeição.');
+  }
+  return dados;
+}

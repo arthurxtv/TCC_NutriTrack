@@ -1,17 +1,18 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useCallback, useState } from "react";
+import React from "react";
 import {
   ActivityIndicator,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
   Text,
   View,
 } from "react-native";
-import { buscarPerfil } from "../../services/autenticacao";
-import { buscarRefeicoes } from "../../services/refeicoes";
-import { cores } from "../../styles/Cores";
-import estilos from "../../styles/TelaInicialStyles";
+import { useDadosRefeicoes } from "../../hooks/use-dados-refeicoes";
+import { resumoDoDia, percentual } from "../../utils/resumoRefeicoes";
+import criarEstilos from '../../styles/TelaInicialStyles';
+import { useEstilos } from '../../contexts/AppTheme';
 
 function formatarNumero(valor) {
   const numero = Number(valor);
@@ -25,102 +26,24 @@ function formatarHorario(data) {
   return `${horas}:${minutos}`;
 }
 
-function mesmoDia(a, b) {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
 export default function TelaInicial() {
-  const [carregando, setCarregando] = useState(true);
-  const [mensagemErro, setMensagemErro] = useState("");
-  const [metas, setMetas] = useState({
-    calorias: 2000,
-    proteinas: 150,
-    carboidratos: 250,
-    gorduras: 65,
-  });
-  const [resumo, setResumo] = useState({
-    caloriasAtuais: 0,
-    proteinasAtuais: 0,
-    carboidratosAtuais: 0,
-    gordurasAtuais: 0,
-    refeicoesDeHoje: [],
-  });
-
-  useFocusEffect(
-      useCallback(() => {
-      async function carregarResumoDoDia() {
-        try {
-          const [refeicoes, perfil] = await Promise.all([
-            buscarRefeicoes(),
-            buscarPerfil(),
-          ]);
-
-          if (perfil.meta_calorica) {
-            setMetas({
-              calorias: formatarNumero(perfil.meta_calorica),
-              proteinas: formatarNumero(perfil.meta_proteina),
-              carboidratos: formatarNumero(perfil.meta_carboidrato),
-              gorduras: formatarNumero(perfil.meta_gordura),
-            });
-          }
-
-          const hoje = new Date();
-
-          const refeicoesDeHoje = refeicoes
-            .filter((r) => mesmoDia(new Date(r.criada_em), hoje))
-            .sort((a, b) => new Date(a.criada_em) - new Date(b.criada_em));
-
-          const totais = refeicoesDeHoje.reduce(
-            (acumulado, r) => ({
-              calorias: acumulado.calorias + formatarNumero(r.total_calorias),
-              proteinas: acumulado.proteinas + formatarNumero(r.total_proteinas),
-              carboidratos:
-                acumulado.carboidratos + formatarNumero(r.total_carboidratos),
-              gorduras: acumulado.gorduras + formatarNumero(r.total_gorduras),
-            }),
-            { calorias: 0, proteinas: 0, carboidratos: 0, gorduras: 0 },
-          );
-
-          setResumo({
-            caloriasAtuais: totais.calorias,
-            proteinasAtuais: totais.proteinas,
-            carboidratosAtuais: totais.carboidratos,
-            gordurasAtuais: totais.gorduras,
-            refeicoesDeHoje: refeicoesDeHoje.map((r) => ({
-              nome: r.nomeRefeicao,
-              horario: formatarHorario(new Date(r.criada_em)),
-              kcal: formatarNumero(r.total_calorias),
-            })),
-          });
-        } catch (erro) {
-          setMensagemErro(erro.message);
-        } finally {
-          setCarregando(false);
-        }
-      }
-
-      carregarResumoDoDia();
-    }, [])
-  );
-
-  const percentualMeta = Math.min(
-    100,
-    Math.round((resumo.caloriasAtuais / metas.calorias) * 100),
-  );
+  const { cores, estilos } = useEstilos(criarEstilos);
+  const { refeicoes, perfil, carregando, mensagemErro, atualizar } = useDadosRefeicoes();
+  const metas = {
+    calorias: Number(perfil?.meta_calorica) || 2000,
+    proteinas: Number(perfil?.meta_proteina) || 150,
+    carboidratos: Number(perfil?.meta_carboidrato) || 200,
+    gorduras: Number(perfil?.meta_gordura) || 67,
+  };
+  const resumo = resumoDoDia(refeicoes);
+  const percentualMeta = percentual(resumo.caloriasAtuais, metas.calorias);
 
   const macronutrientes = [
     {
       nome: "Proteínas",
       atual: resumo.proteinasAtuais,
       meta: metas.proteinas,
-      percentual: Math.min(
-        100,
-        Math.round((resumo.proteinasAtuais / metas.proteinas) * 100),
-      ),
+      percentual: percentual(resumo.proteinasAtuais, metas.proteinas),
       icone: "food-drumstick",
       corIcone: cores.destaqueAmbar,
       corFundoIcone: cores.fundoAmbarClaro,
@@ -129,10 +52,7 @@ export default function TelaInicial() {
       nome: "Carboidratos",
       atual: resumo.carboidratosAtuais,
       meta: metas.carboidratos,
-      percentual: Math.min(
-        100,
-        Math.round((resumo.carboidratosAtuais / metas.carboidratos) * 100),
-      ),
+      percentual: percentual(resumo.carboidratosAtuais, metas.carboidratos),
       icone: "grain",
       corIcone: cores.primaria,
       corFundoIcone: cores.fundoVerdeClaro,
@@ -141,10 +61,7 @@ export default function TelaInicial() {
       nome: "Gorduras",
       atual: resumo.gordurasAtuais,
       meta: metas.gorduras,
-      percentual: Math.min(
-        100,
-        Math.round((resumo.gordurasAtuais / metas.gorduras) * 100),
-      ),
+      percentual: percentual(resumo.gordurasAtuais, metas.gorduras),
       icone: "water",
       corIcone: cores.textoSecundario,
       corFundoIcone: cores.fundoCinzaClaro,
@@ -159,13 +76,14 @@ export default function TelaInicial() {
         end={{ x: 1, y: 1 }}
         style={estilos.cabecalho}
       >
-        <Text style={estilos.saudacao}>Olá, Usuário!</Text>
+        <Text style={estilos.saudacao}>Olá, {perfil?.nome_completo?.split(" ")[0] || "Usuário"}!</Text>
       </LinearGradient>
 
       <ScrollView
         style={estilos.conteudo}
         contentContainerStyle={estilos.conteudoInterno}
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={carregando} onRefresh={atualizar} tintColor={cores.primaria} />}
       >
         {carregando && (
           <View style={estilos.containerCarregando}>
@@ -270,7 +188,7 @@ export default function TelaInicial() {
 
               {resumo.refeicoesDeHoje.map((refeicao, indice) => (
                 <View
-                  key={`${refeicao.nome}-${indice}`}
+                  key={`${refeicao.nomeRefeicao}-${indice}`}
                   style={[
                     estilos.linhaRefeicao,
                     indice === resumo.refeicoesDeHoje.length - 1 &&
@@ -278,12 +196,12 @@ export default function TelaInicial() {
                   ]}
                 >
                   <View>
-                    <Text style={estilos.nomeRefeicao}>{refeicao.nome}</Text>
+                    <Text style={estilos.nomeRefeicao}>{refeicao.nomeRefeicao}</Text>
                     <Text style={estilos.horarioRefeicao}>
-                      {refeicao.horario}
+                      {formatarHorario(new Date(refeicao.criada_em))}
                     </Text>
                   </View>
-                  <Text style={estilos.kcalRefeicao}>{refeicao.kcal} kcal</Text>
+                  <Text style={estilos.kcalRefeicao}>{formatarNumero(refeicao.total_calorias)} kcal</Text>
                 </View>
               ))}
             </View>

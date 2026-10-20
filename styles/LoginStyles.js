@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-const estilos = StyleSheet.create({
+const criarEstilos = (cores) => StyleSheet.create({
   gradiente: {
     flex: 1,
   },
@@ -19,7 +19,7 @@ const estilos = StyleSheet.create({
   cartao: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: '#fff',
+    backgroundColor: cores.cartaoFundo,
     borderRadius: 20,
     paddingVertical: 32,
     paddingHorizontal: 28,
@@ -36,7 +36,7 @@ const estilos = StyleSheet.create({
   },
   subtitulo: {
     fontSize: 13,
-    color: '#8a8a8a',
+    color: cores.textoSecundario,
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -44,17 +44,17 @@ const estilos = StyleSheet.create({
     alignSelf: 'flex-start',
     fontSize: 13,
     fontWeight: '600',
-    color: '#333',
+    color: cores.textoPrincipal,
     marginBottom: 6,
   },
   campoTexto: {
     width: '100%',
-    backgroundColor: '#f2f2f2',
+    backgroundColor: cores.fundoPagina,
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 14,
     fontSize: 14,
-    color: '#111',
+    color: cores.textoPrincipal,
     marginBottom: 16,
   },
   botaoEntrar: {
@@ -80,18 +80,18 @@ const estilos = StyleSheet.create({
   tracoDivisor: {
     flex: 1,
     height: 1,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: cores.bordaClara,
   },
   textoDivisor: {
     fontSize: 11,
-    color: '#9a9a9a',
+    color: cores.textoSecundario,
     marginHorizontal: 10,
     fontWeight: '600',
   },
   botaoGoogle: {
     width: '100%',
     flexDirection: 'row',
-    backgroundColor: '#f2ede4',
+    backgroundColor: cores.fundoPagina,
     borderRadius: 10,
     paddingVertical: 13,
     justifyContent: 'center',
@@ -101,14 +101,14 @@ const estilos = StyleSheet.create({
   textoGoogle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#222',
+    color: cores.textoPrincipal,
   },
   linhaRodape: {
     flexDirection: 'row',
   },
   textoRodape: {
     fontSize: 13,
-    color: '#666',
+    color: cores.textoSecundario,
   },
   linkRodape: {
     fontSize: 13,
@@ -117,4 +117,4 @@ const estilos = StyleSheet.create({
   },
 });
 
-export default estilos;
+export default criarEstilos;

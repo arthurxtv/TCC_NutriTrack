@@ -7,20 +7,24 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { AppThemeProvider, useAppTheme } from "@/contexts/AppTheme";
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+function AppNavigation() {
+  const { modoEscuro } = useAppTheme();
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={modoEscuro ? DarkTheme : DefaultTheme}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="TelaLogin" />
         <Stack.Screen name="TelaCadastro" />
         <Stack.Screen name="(tabs)" />
       </Stack>
-      <StatusBar style="auto" />
+      <StatusBar style={modoEscuro ? "light" : "dark"} />
     </ThemeProvider>
   );
+}
+
+export default function RootLayout() {
+  return <AppThemeProvider><AppNavigation /></AppThemeProvider>;
 }

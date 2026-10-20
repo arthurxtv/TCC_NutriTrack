@@ -15,9 +15,11 @@ import {
   View,
 } from "react-native";
 import { entrarComEmailSenha } from "../services/autenticacao";
-import estilos from "../styles/LoginStyles";
+import criarEstilos from '../styles/LoginStyles';
+import { useEstilos } from '../contexts/AppTheme';
 
 export default function NutriTrackLoginScreen() {
+  const { cores, estilos } = useEstilos(criarEstilos);
   const router = useRouter();
   const referenciaSenha = useRef(null);
   const [email, setEmail] = useState("");

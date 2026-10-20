@@ -1,7 +1,6 @@
 import { Platform, StyleSheet } from 'react-native';
-import { cores } from './Cores';
 
-const estilos = StyleSheet.create({
+const criarEstilos = (cores) => StyleSheet.create({
   container: {
     position: 'absolute',
     left: 20,
@@ -13,9 +12,9 @@ const estilos = StyleSheet.create({
   blur: {
     borderRadius: 32,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: cores.navegacaoFundo,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.5)',
+    borderColor: cores.navegacaoBorda,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.15,
@@ -28,7 +27,7 @@ const estilos = StyleSheet.create({
     left: 0,
     right: 0,
     height: '50%',
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: cores.navegacaoBrilho,
   },
   linhaAbas: {
     flexDirection: 'row',
@@ -75,4 +74,4 @@ const estilos = StyleSheet.create({
   },
 });
 
-export default estilos;
+export default criarEstilos;

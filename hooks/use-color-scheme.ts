@@ -1,5 +1,5 @@
-import { useColorScheme as useRNColorScheme } from 'react-native';
+import { useAppTheme } from '../contexts/AppTheme';
 
 export function useColorScheme(): 'light' | 'dark' {
-  return useRNColorScheme() === 'dark' ? 'dark' : 'light';
+  return useAppTheme().modoEscuro ? 'dark' : 'light';
 }

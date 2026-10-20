@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { cores } from './Cores';
 
-const estilos = StyleSheet.create({
+const criarEstilos = (cores) => StyleSheet.create({
   areaSegura: {
     flex: 1,
     backgroundColor: cores.fundoPagina,
@@ -270,4 +269,4 @@ const estilos = StyleSheet.create({
   },
 });
 
-export default estilos;
+export default criarEstilos;

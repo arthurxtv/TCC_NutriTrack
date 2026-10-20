@@ -15,9 +15,11 @@ import {
   View,
 } from "react-native";
 import { analisarRefeicao } from "../../services/refeicoes";
-import estilos from "../../styles/TelaCapturarStyles";
+import criarEstilos from '../../styles/TelaCapturarStyles';
+import { useEstilos } from '../../contexts/AppTheme';
 
 export default function CapturarRefeicaoScreen() {
+  const { cores, estilos } = useEstilos(criarEstilos);
   const router = useRouter();
   const [imagemSelecionada, setImagemSelecionada] = useState(null);
   const [nomeRefeicao, setNomeRefeicao] = useState("");
