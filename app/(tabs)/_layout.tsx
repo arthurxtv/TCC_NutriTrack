@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import React, { useEffect } from 'react';
 import BarraNavegacao from '../../components/BarraNavegacao';
 import { registrarParaNotificacoes } from '../../services/notificacoes';
