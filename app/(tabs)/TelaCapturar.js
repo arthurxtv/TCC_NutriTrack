@@ -2,7 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -25,6 +25,20 @@ export default function CapturarRefeicaoScreen() {
   const [nomeRefeicao, setNomeRefeicao] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState(null);
+  const analiseAtual = useRef(null);
+
+  useEffect(() => () => {
+    analiseAtual.current?.abort();
+    analiseAtual.current = null;
+  }, []);
+
+  const removerImagem = () => {
+    analiseAtual.current?.abort();
+    analiseAtual.current = null;
+    setImagemSelecionada(null);
+    setResultado(null);
+    setCarregando(false);
+  };
 
   const redimensionarImagem = async (uri) => {
     const resultadoImagem = await ImageManipulator.manipulateAsync(
@@ -74,6 +88,7 @@ export default function CapturarRefeicaoScreen() {
   };
 
   const enviarParaAnalise = async () => {
+    if (carregando) return;
     if (!imagemSelecionada) {
       Alert.alert("Atenção", "Selecione ou tire uma foto primeiro.");
       return;
@@ -84,19 +99,28 @@ export default function CapturarRefeicaoScreen() {
       return;
     }
 
+    const controle = new AbortController();
+    analiseAtual.current = controle;
     setCarregando(true);
     try {
       const resposta = await analisarRefeicao(
         imagemSelecionada,
         nomeRefeicao.trim(),
+        { signal: controle.signal },
       );
+      if (analiseAtual.current !== controle || controle.signal.aborted) return;
       setResultado(resposta);
       setImagemSelecionada(null);
       setNomeRefeicao("");
     } catch (erro) {
-      Alert.alert("Erro", erro.message);
+      if (analiseAtual.current === controle && !controle.signal.aborted) {
+        Alert.alert("Erro", erro.message);
+      }
     } finally {
-      setCarregando(false);
+      if (analiseAtual.current === controle) {
+        analiseAtual.current = null;
+        setCarregando(false);
+      }
     }
   };
 
@@ -167,15 +191,22 @@ export default function CapturarRefeicaoScreen() {
 
       <View style={estilos.conteudo}>
         {imagemSelecionada ? (
-          <Image
-            source={{ uri: imagemSelecionada }}
-            style={{
-              width: 200,
-              height: 200,
-              borderRadius: 16,
-              marginBottom: 20,
-            }}
-          />
+          <View style={estilos.previaFoto}>
+            <Image
+              source={{ uri: imagemSelecionada }}
+              style={estilos.fotoSelecionada}
+              accessibilityLabel="Foto selecionada para análise"
+            />
+            <TouchableOpacity
+              style={estilos.botaoRemoverFoto}
+              onPress={removerImagem}
+              accessibilityRole="button"
+              accessibilityLabel="Remover foto"
+              hitSlop={8}
+            >
+              <Feather name="x" size={22} color="#fff" />
+            </TouchableOpacity>
+          </View>
         ) : (
           <View style={estilos.circuloCamera}>
             <Feather name="camera" size={32} color="#fff" />

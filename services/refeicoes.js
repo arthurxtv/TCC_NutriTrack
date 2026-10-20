@@ -23,10 +23,10 @@ export async function buscarRefeicoes() {
   return dados;
 }
 
-export async function analisarRefeicao(imagemUri, nomeRefeicao) {
+export async function analisarRefeicao(imagemUri, nomeRefeicao, { signal } = {}) {
   const token = await obterTokenSalvo();
 
-  const respostaImagem = await fetch(imagemUri);
+  const respostaImagem = await fetch(imagemUri, { signal });
   const blobImagem = await respostaImagem.blob();
 
   const formData = new FormData();
@@ -35,6 +35,7 @@ export async function analisarRefeicao(imagemUri, nomeRefeicao) {
 
   const resposta = await fetch(`${URL_API}/refeicoes/analisar`, {
     method: "POST",
+    signal,
     headers: {
       Authorization: `Bearer ${token}`,
     },
