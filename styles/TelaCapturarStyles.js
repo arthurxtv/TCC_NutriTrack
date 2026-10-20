@@ -41,6 +41,28 @@ const criarEstilos = (cores) => StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
+  previaFoto: {
+    width: 200,
+    height: 200,
+    marginBottom: 20,
+    position: 'relative',
+  },
+  fotoSelecionada: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 16,
+  },
+  botaoRemoverFoto: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tituloConteudo: {
     fontSize: 18,
     fontWeight: '700',

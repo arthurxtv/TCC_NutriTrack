@@ -1,8 +1,9 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -58,6 +59,67 @@ export default function TelaCadastro() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [mostrarConfirmacao, setMostrarConfirmacao] = useState(false);
+  const [tecladoVisivel, setTecladoVisivel] = useState(false);
+  const scrollRef = useRef(null);
+  const camposRef = useRef({});
+  const campoFocado = useRef(null);
+  const frameScroll = useRef(null);
+
+  const cancelarScrollAgendado = useCallback(() => {
+    if (frameScroll.current !== null) {
+      cancelAnimationFrame(frameScroll.current);
+      frameScroll.current = null;
+    }
+  }, []);
+
+  const revelarCampoFocado = useCallback(() => {
+    cancelarScrollAgendado();
+    // Wait for keyboard/layout changes before measuring the focused input.
+    frameScroll.current = requestAnimationFrame(() => {
+      frameScroll.current = requestAnimationFrame(() => {
+        frameScroll.current = null;
+        const campo = camposRef.current[campoFocado.current];
+        if (!campo) return;
+        if (Platform.OS === 'web') {
+          campo.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        } else {
+          scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(campo, 24, true);
+        }
+      });
+    });
+  }, [cancelarScrollAgendado]);
+
+  const aoFocarCampo = (nome) => {
+    campoFocado.current = nome;
+    revelarCampoFocado();
+  };
+
+  useEffect(() => {
+    const mostrar = Keyboard.addListener('keyboardDidShow', () => {
+      setTecladoVisivel(true);
+      revelarCampoFocado();
+    });
+    const ocultar = Keyboard.addListener('keyboardDidHide', () => {
+      setTecladoVisivel(false);
+      cancelarScrollAgendado();
+    });
+    return () => {
+      mostrar.remove();
+      ocultar.remove();
+      cancelarScrollAgendado();
+    };
+  }, [cancelarScrollAgendado, revelarCampoFocado]);
+
+  useEffect(() => {
+    campoFocado.current = null;
+    cancelarScrollAgendado();
+    Keyboard.dismiss();
+    setMostrarSenha(false);
+    setMostrarConfirmacao(false);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [passo, cancelarScrollAgendado]);
 
   const [sexo, setSexo] = useState(null);
   const [dataNascimento, setDataNascimento] = useState('');
@@ -162,7 +224,11 @@ export default function TelaCadastro() {
         style={estilos.flex}
       >
         <ScrollView
-          contentContainerStyle={estilos.paginaScroll}
+          ref={scrollRef}
+          style={estilos.flex}
+          contentContainerStyle={[estilos.paginaScroll, tecladoVisivel && estilos.paginaComTeclado]}
+          onLayout={revelarCampoFocado}
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -193,6 +259,10 @@ export default function TelaCadastro() {
                   style={estilos.campoTexto}
                   placeholder="João Silva"
                   placeholderTextColor="#9a9a9a"
+                  accessibilityLabel="Nome Completo"
+                  ref={(campo) => { camposRef.current.nomeCompleto = campo; }}
+                  onFocus={() => aoFocarCampo('nomeCompleto')}
+                  onBlur={() => { if (campoFocado.current === 'nomeCompleto') campoFocado.current = null; }}
                   value={nomeCompleto}
                   onChangeText={setNomeCompleto}
                 />
@@ -202,6 +272,10 @@ export default function TelaCadastro() {
                   style={estilos.campoTexto}
                   placeholder="seu@email.com"
                   placeholderTextColor="#9a9a9a"
+                  accessibilityLabel="E-mail"
+                  ref={(campo) => { camposRef.current.email = campo; }}
+                  onFocus={() => aoFocarCampo('email')}
+                  onBlur={() => { if (campoFocado.current === 'email') campoFocado.current = null; }}
                   value={email}
                   onChangeText={setEmail}
                   autoCapitalize="none"
@@ -209,24 +283,60 @@ export default function TelaCadastro() {
                 />
 
                 <Text style={estilos.rotulo}>Senha</Text>
-                <TextInput
-                  style={estilos.campoTexto}
-                  placeholder="••••••••"
-                  placeholderTextColor="#9a9a9a"
-                  value={senha}
-                  onChangeText={setSenha}
-                  secureTextEntry
-                />
+                <View style={estilos.containerSenha}>
+                  <TextInput
+                    style={[estilos.campoTexto, estilos.campoSenha]}
+                    placeholder="••••••••"
+                    placeholderTextColor="#9a9a9a"
+                    accessibilityLabel="Senha"
+                    ref={(campo) => { camposRef.current.senha = campo; }}
+                    onFocus={() => aoFocarCampo('senha')}
+                    onBlur={() => { if (campoFocado.current === 'senha') campoFocado.current = null; }}
+                    value={senha}
+                    onChangeText={setSenha}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    secureTextEntry={!mostrarSenha}
+                  />
+                  <TouchableOpacity
+                    style={estilos.botaoMostrarSenha}
+                    onPress={() => setMostrarSenha((atual) => !atual)}
+                    accessibilityRole="button"
+                    accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                    accessibilityState={{ selected: mostrarSenha }}
+                    hitSlop={4}
+                  >
+                    <Feather name={mostrarSenha ? 'eye-off' : 'eye'} size={22} color={cores.textoPrincipal} />
+                  </TouchableOpacity>
+                </View>
 
                 <Text style={estilos.rotulo}>Confirmar Senha</Text>
-                <TextInput
-                  style={estilos.campoTexto}
-                  placeholder="••••••••"
-                  placeholderTextColor="#9a9a9a"
-                  value={confirmarSenha}
-                  onChangeText={setConfirmarSenha}
-                  secureTextEntry
-                />
+                <View style={estilos.containerSenha}>
+                  <TextInput
+                    style={[estilos.campoTexto, estilos.campoSenha]}
+                    placeholder="••••••••"
+                    placeholderTextColor="#9a9a9a"
+                    accessibilityLabel="Confirmar Senha"
+                    ref={(campo) => { camposRef.current.confirmarSenha = campo; }}
+                    onFocus={() => aoFocarCampo('confirmarSenha')}
+                    onBlur={() => { if (campoFocado.current === 'confirmarSenha') campoFocado.current = null; }}
+                    value={confirmarSenha}
+                    onChangeText={setConfirmarSenha}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    secureTextEntry={!mostrarConfirmacao}
+                  />
+                  <TouchableOpacity
+                    style={estilos.botaoMostrarSenha}
+                    onPress={() => setMostrarConfirmacao((atual) => !atual)}
+                    accessibilityRole="button"
+                    accessibilityLabel={mostrarConfirmacao ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
+                    accessibilityState={{ selected: mostrarConfirmacao }}
+                    hitSlop={4}
+                  >
+                    <Feather name={mostrarConfirmacao ? 'eye-off' : 'eye'} size={22} color={cores.textoPrincipal} />
+                  </TouchableOpacity>
+                </View>
               </View>
             )}
 
@@ -281,6 +391,10 @@ export default function TelaCadastro() {
                   style={estilos.campoTexto}
                   placeholder="dd/mm/aaaa"
                   placeholderTextColor="#9a9a9a"
+                  accessibilityLabel="Data de Nascimento"
+                  ref={(campo) => { camposRef.current.dataNascimento = campo; }}
+                  onFocus={() => aoFocarCampo('dataNascimento')}
+                  onBlur={() => { if (campoFocado.current === 'dataNascimento') campoFocado.current = null; }}
                   value={dataNascimento}
                   onChangeText={(texto) => setDataNascimento(mascararData(texto))}
                   keyboardType="numeric"
@@ -294,6 +408,10 @@ export default function TelaCadastro() {
                       style={estilos.campoTexto}
                       placeholder="178"
                       placeholderTextColor="#9a9a9a"
+                      accessibilityLabel="Altura (cm)"
+                      ref={(campo) => { camposRef.current.altura = campo; }}
+                      onFocus={() => aoFocarCampo('altura')}
+                      onBlur={() => { if (campoFocado.current === 'altura') campoFocado.current = null; }}
                       value={altura}
                       onChangeText={setAltura}
                       keyboardType="numeric"
@@ -305,6 +423,10 @@ export default function TelaCadastro() {
                       style={estilos.campoTexto}
                       placeholder="75"
                       placeholderTextColor="#9a9a9a"
+                      accessibilityLabel="Peso (kg)"
+                      ref={(campo) => { camposRef.current.peso = campo; }}
+                      onFocus={() => aoFocarCampo('peso')}
+                      onBlur={() => { if (campoFocado.current === 'peso') campoFocado.current = null; }}
                       value={peso}
                       onChangeText={setPeso}
                       keyboardType="numeric"

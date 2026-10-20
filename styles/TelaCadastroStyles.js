@@ -18,6 +18,25 @@ const criarEstilos = (cores) => StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 32,
   },
+  paginaComTeclado: {
+    justifyContent: 'flex-start',
+    paddingBottom: 64,
+  },
+  containerSenha: {
+    position: 'relative',
+  },
+  campoSenha: {
+    paddingRight: 56,
+  },
+  botaoMostrarSenha: {
+    position: 'absolute',
+    right: 4,
+    top: 1,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cartaoPagina: {
     width: '100%',
     maxWidth: 480,
