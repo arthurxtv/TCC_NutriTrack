@@ -7,12 +7,13 @@ export interface Usuario {
   email: string;
   senha: string;
   sexo?: string | null;
-  data_de_nascimento?: Date | null;
+  data_de_nascimento?: Date | string | null;
   altura?: number | null;
-  peso?: number | null;
+  peso?: number | string | null;
   nivel_de_atividade?: string | null;
   objetivo_principal?: string | null;
   meta_calorica?: number | null;
+  meta_agua_ml?: number | null;
   perfil_completo?: boolean;
 }
 /*

@@ -16,6 +16,7 @@ import { useRouter } from 'expo-router';
 import { useEstilos } from '../../contexts/AppTheme';
 import criarEstilos from '../../styles/TelaRegistrarStyles';
 import { registrarRefeicaoManual } from '../../services/refeicoes';
+import RegistroAgua from '../../components/RegistroAgua';
 
 const opcoesRefeicao = ['Café da Manhã', 'Almoço', 'Lanche', 'Jantar', 'Outro'];
 const camposNutrientes = [
@@ -103,9 +104,9 @@ export default function RegistrarRefeicaoScreen() {
         end={{ x: 1, y: 1 }}
         style={estilos.cabecalho}
       >
-        <Text style={estilos.titulo}>Registrar Refeição</Text>
+        <Text style={estilos.titulo}>Registrar</Text>
         <Text style={estilos.subtitulo}>
-          Adicione manualmente os alimentos do dia
+          Registre suas refeições e a água do dia
         </Text>
       </LinearGradient>
       <KeyboardAvoidingView
@@ -117,6 +118,7 @@ export default function RegistrarRefeicaoScreen() {
           contentContainerStyle={estilos.conteudoInterno}
           keyboardShouldPersistTaps="handled"
         >
+          <RegistroAgua />
           <View style={estilos.cartao}>
             <TouchableOpacity
               style={estilos.seletorTipo}

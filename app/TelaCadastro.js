@@ -15,9 +15,11 @@ import {
 } from 'react-native';
 import { cadastrarUsuario, entrarComEmailSenha } from '../services/autenticacao';
 import { completarPerfil } from '../services/perfil';
+import MetaAgua from '../components/MetaAgua';
 import criarEstilos from '../styles/TelaCadastroStyles';
 import { useEstilos } from '../contexts/AppTheme';
-import { dataBRValida, mascararData } from '../utils/formatacao';
+import { dataBRValida, lerNumero, mascararData } from '../utils/formatacao';
+import { calcularHidratacao, formatarLitros, litrosParaMl } from '../utils/hidratacao';
 
 const NIVEIS_ATIVIDADE = [
   { chave: 'sedentario', titulo: 'Sedentário', subtitulo: 'Pouco ou nenhum exercício' },
@@ -129,6 +131,25 @@ export default function TelaCadastro() {
 
   const [objetivoPrincipal, setObjetivoPrincipal] = useState(null);
   const [metaCalorias, setMetaCalorias] = useState(2000);
+  const [metaAgua, setMetaAgua] = useState('');
+  const metaAguaPersonalizada = useRef(false);
+  const hidratacao = calcularHidratacao(lerNumero(peso), dataNascimento);
+  const minimoAguaMl = hidratacao?.minimoMl;
+
+  useEffect(() => {
+    if (!minimoAguaMl) return;
+    setMetaAgua((valorAtual) => {
+      const ml = litrosParaMl(valorAtual);
+      return ml === null || ml < minimoAguaMl || !metaAguaPersonalizada.current
+        ? formatarLitros(minimoAguaMl)
+        : valorAtual;
+    });
+  }, [minimoAguaMl]);
+
+  const alterarMetaAgua = (valor) => {
+    metaAguaPersonalizada.current = true;
+    setMetaAgua(valor);
+  };
 
   const percentualProgresso = (passo / 3) * 100;
 
@@ -157,6 +178,16 @@ export default function TelaCadastro() {
       setMensagemErro('Informe uma data de nascimento válida (DD/MM/AAAA).');
       return false;
     }
+    const pesoNumero = lerNumero(peso);
+    const alturaNumero = lerNumero(altura);
+    if (!Number.isFinite(pesoNumero) || pesoNumero <= 0 || pesoNumero > 500 || !Number.isFinite(alturaNumero) || alturaNumero <= 0) {
+      setMensagemErro('Informe peso e altura válidos. O peso deve estar entre 0 e 500 kg.');
+      return false;
+    }
+    if (!hidratacao) {
+      setMensagemErro('Confira sua data de nascimento e seu peso para calcular a meta de água.');
+      return false;
+    }
     return true;
   };
 
@@ -181,9 +212,17 @@ export default function TelaCadastro() {
   };
 
   const finalizar = async () => {
+    if (carregando) return;
     setMensagemErro('');
     if (!objetivoPrincipal) {
       setMensagemErro('Selecione um objetivo principal.');
+      return;
+    }
+    const metaAguaMl = litrosParaMl(metaAgua);
+    if (!hidratacao || metaAguaMl === null || metaAguaMl < hidratacao.minimoMl || metaAguaMl > 20000) {
+      setMensagemErro(hidratacao
+        ? `Informe uma meta de água entre ${formatarLitros(hidratacao.minimoMl)} e 20 L por dia.`
+        : 'Confira seu peso e sua data de nascimento para definir a meta de água.');
       return;
     }
 
@@ -197,11 +236,12 @@ export default function TelaCadastro() {
       await completarPerfil({
         sexo,
         data_de_nascimento: converterDataParaISO(dataNascimento),
-        altura: Number(altura),
-        peso: Number(peso),
+        altura: lerNumero(altura),
+        peso: lerNumero(peso),
         nivel_de_atividade: nivelAtividade,
         objetivo_principal: objetivoPrincipal,
         meta_calorica: metaCalorias,
+        meta_agua_ml: metaAguaMl,
         meta_proteina: converterPercentualParaGramas(distribuicao.proteinas, metaCalorias, 4),
         meta_carboidrato: converterPercentualParaGramas(distribuicao.carboidratos, metaCalorias, 4),
         meta_gordura: converterPercentualParaGramas(distribuicao.gorduras, metaCalorias, 9),
@@ -519,6 +559,17 @@ export default function TelaCadastro() {
                     <Text style={estilos.textoLimiteSlider}>3.500</Text>
                   </View>
                 </View>
+
+                <MetaAgua
+                  hidratacao={hidratacao}
+                  peso={lerNumero(peso)}
+                  value={metaAgua}
+                  onChangeText={alterarMetaAgua}
+                  disabled={carregando}
+                  inputRef={(campo) => { camposRef.current.metaAgua = campo; }}
+                  onFocus={() => aoFocarCampo('metaAgua')}
+                  onBlur={() => { if (campoFocado.current === 'metaAgua') campoFocado.current = null; }}
+                />
 
                 {macrosAtuais && (
                   <>
