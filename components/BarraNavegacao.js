@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, Text, TouchableOpacity, View } from 'react-native';
 import criarEstilos from '../styles/BarraNavegacaoStyles';
 import { useEstilos } from '../contexts/AppTheme';
+import { useMedicaoBarraNavegacao } from '../contexts/EspacoBarraNavegacao';
 
 const configuracaoAbas = {
   TelaInicial: { rotulo: 'Home', icone: 'home' },
@@ -13,8 +14,14 @@ const configuracaoAbas = {
   TelaPerfil: { rotulo: 'Perfil', icone: 'user' },
 };
 
-export default function BarraNavegacao({ state, navigation }) {
+export default function BarraNavegacao({ state, navigation, insets }) {
   const { cores, estilos, modoEscuro } = useEstilos(criarEstilos);
+  const atualizarEspaco = useMedicaoBarraNavegacao();
+  const [altura, setAltura] = useState(0);
+  const distanciaInferior = Math.max(Platform.OS === 'ios' ? 28 : 20, insets?.bottom || 0);
+  useEffect(() => {
+    atualizarEspaco(altura, distanciaInferior);
+  }, [altura, distanciaInferior, atualizarEspaco]);
   const rotasVisiveis = state.routes.filter((rota) => configuracaoAbas[rota.name]);
   const rotaDestaque = rotasVisiveis.find((rota) => configuracaoAbas[rota.name].destaque);
   const rotaDestacaFocada = rotaDestaque && state.routes[state.index].key === rotaDestaque.key;
@@ -24,7 +31,11 @@ export default function BarraNavegacao({ state, navigation }) {
   };
 
   return (
-    <View style={estilos.container}>
+    <View
+      style={[estilos.container, { bottom: distanciaInferior }]}
+      onLayout={(evento) => setAltura(evento.nativeEvent.layout.height)}
+      testID="barra-navegacao"
+    >
       <BlurView intensity={60} tint={modoEscuro ? 'dark' : 'light'} style={estilos.blur}>
         <View style={estilos.camadaBrilho} />
         <View style={estilos.linhaAbas}>

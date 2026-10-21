@@ -27,11 +27,13 @@ const criarEstilos = (cores) => StyleSheet.create({
     alignItems: 'center',
   },
   conteudo: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 40,
+    paddingTop: 24,
   },
+  resultadoInterno: { padding: 20 },
   circuloCamera: {
     width: 88,
     height: 88,

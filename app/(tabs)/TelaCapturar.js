@@ -7,6 +7,8 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   SafeAreaView,
   ScrollView,
   Text,
@@ -17,10 +19,12 @@ import {
 import { analisarRefeicao } from "../../services/refeicoes";
 import criarEstilos from '../../styles/TelaCapturarStyles';
 import { useEstilos } from '../../contexts/AppTheme';
+import { useEspacoBarraNavegacao } from '../../contexts/EspacoBarraNavegacao';
 
 export default function CapturarRefeicaoScreen() {
   const { cores, estilos } = useEstilos(criarEstilos);
   const router = useRouter();
+  const espacoInferior = useEspacoBarraNavegacao();
   const [imagemSelecionada, setImagemSelecionada] = useState(null);
   const [nomeRefeicao, setNomeRefeicao] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -129,7 +133,11 @@ export default function CapturarRefeicaoScreen() {
   if (resultado) {
     return (
       <SafeAreaView style={estilos.areaSegura}>
-        <ScrollView contentContainerStyle={{ padding: 20 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[estilos.resultadoInterno, { paddingBottom: espacoInferior }]}
+          testID="rolagem-resultado-captura"
+        >
           <Text style={estilos.titulo}>{resultado.nomeRefeicao}</Text>
 
           <View
@@ -171,6 +179,8 @@ export default function CapturarRefeicaoScreen() {
 
           <TouchableOpacity
             style={[estilos.botaoAbrirCamera, { marginTop: 20 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Ver no início"
             onPress={() => {
               setResultado(null);
               router.replace("/TelaInicial");
@@ -189,7 +199,13 @@ export default function CapturarRefeicaoScreen() {
         <Text style={estilos.titulo}>Registrar Refeição</Text>
       </View>
 
-      <View style={estilos.conteudo}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[estilos.conteudo, { paddingBottom: espacoInferior }]}
+        keyboardShouldPersistTaps="handled"
+        testID="rolagem-captura"
+      >
         {imagemSelecionada ? (
           <View style={estilos.previaFoto}>
             <Image
@@ -281,7 +297,8 @@ export default function CapturarRefeicaoScreen() {
             )}
           </TouchableOpacity>
         )}
-      </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

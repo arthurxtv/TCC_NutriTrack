@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import criarEstilos from '../../styles/TelaHistoricoStyles';
 import { useEstilos } from '../../contexts/AppTheme';
+import { useEspacoBarraNavegacao } from '../../contexts/EspacoBarraNavegacao';
 import { useDadosRefeicoes } from '../../hooks/use-dados-refeicoes';
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -90,6 +91,7 @@ function agruparPorDia(refeicoes, metaKcalDiaria) {
 
 export default function TelaHistorico() {
   const { cores, estilos } = useEstilos(criarEstilos);
+  const espacoInferior = useEspacoBarraNavegacao();
   const { refeicoes, perfil, carregando, mensagemErro, atualizar } = useDadosRefeicoes();
   const diasHistorico = useMemo(() => agruparPorDia(refeicoes, Number(perfil?.meta_calorica) || 2000), [refeicoes, perfil]);
   const [diaExpandido, setDiaExpandido] = useState(undefined);
@@ -118,7 +120,7 @@ export default function TelaHistorico() {
 
       <ScrollView
         style={estilos.conteudo}
-        contentContainerStyle={estilos.conteudoInterno}
+        contentContainerStyle={[estilos.conteudoInterno, { paddingBottom: espacoInferior }]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={carregando} onRefresh={atualizar} tintColor={cores.primaria} />}
       >
@@ -201,9 +203,9 @@ export default function TelaHistorico() {
                           {refeicaoAberta && (
                             <View style={estilos.detalhesRefeicao}>
                               <View style={estilos.linhaMacros}>
-                                <Text style={estilos.textoMacro}>P: {refeicao.proteinas}g</Text>
-                                <Text style={estilos.textoMacro}>C: {refeicao.carboidratos}g</Text>
-                                <Text style={estilos.textoMacro}>G: {refeicao.gorduras}g</Text>
+                                <Text style={estilos.textoMacro}>Prot: {refeicao.proteinas}g</Text>
+                                <Text style={estilos.textoMacro}>Carb: {refeicao.carboidratos}g</Text>
+                                <Text style={estilos.textoMacro}>Gord: {refeicao.gorduras}g</Text>
                               </View>
 
                               {refeicao.itens.length > 0 ? (
