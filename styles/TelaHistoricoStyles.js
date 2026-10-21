@@ -161,6 +161,8 @@ const criarEstilos = (cores) => StyleSheet.create({
   },
   linhaMacros: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 4,
     marginBottom: 8,
   },
   textoMacro: {

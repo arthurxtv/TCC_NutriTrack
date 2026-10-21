@@ -17,6 +17,7 @@ import { buscarRefeicoes } from "../../services/refeicoes";
 import criarEstilos from '../../styles/TelaPerfilStyles';
 import { useEstilos } from '../../contexts/AppTheme';
 import { OBJETIVOS } from "../../utils/opcoesPerfil";
+import { useEspacoBarraNavegacao } from '../../contexts/EspacoBarraNavegacao';
 
 const itensConta = [
   { rotulo: "Editar Perfil", rota: "/EditarPerfil" },
@@ -64,6 +65,7 @@ function contarDiasMonitorados(refeicoes) {
 export default function PerfilScreen() {
   const { cores, estilos, modoEscuro, alterarModoEscuro } = useEstilos(criarEstilos);
   const router = useRouter();
+  const espacoInferior = useEspacoBarraNavegacao();
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(true);
   const [perfil, setPerfil] = useState(null);
   const [diasMonitorados, setDiasMonitorados] = useState(null);
@@ -118,8 +120,10 @@ export default function PerfilScreen() {
   return (
     <SafeAreaView style={estilos.areaSegura}>
       <ScrollView
-        contentContainerStyle={estilos.conteudoInterno}
+        style={{ flex: 1 }}
+        contentContainerStyle={[estilos.conteudoInterno, { paddingBottom: espacoInferior }]}
         showsVerticalScrollIndicator={false}
+        testID="rolagem-perfil"
       >
         <LinearGradient
           colors={[cores.primaria, cores.primariaEscura]}
@@ -248,7 +252,7 @@ export default function PerfilScreen() {
             ))}
           </View>
 
-          <TouchableOpacity style={estilos.botaoSair} onPress={handleSair}>
+          <TouchableOpacity style={estilos.botaoSair} onPress={handleSair} accessibilityRole="button" accessibilityLabel="Sair da Conta">
             <Feather name="log-out" size={16} color={cores.destaqueAmbar} />
             <Text style={estilos.textoBotaoSair}>Sair da Conta</Text>
           </TouchableOpacity>
