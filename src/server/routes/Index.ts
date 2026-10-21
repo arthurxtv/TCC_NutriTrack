@@ -12,6 +12,7 @@ import { signInValidation } from '../controllers/usuarios/SignIn';
 import { signUpValidation } from '../controllers/usuarios/SignUp';
 import { UsuariosProvider } from '../database/providers/usuarios';
 import { autenticacao } from '../shared/middlewares';
+import { AguaController } from '../controllers/agua';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -37,6 +38,10 @@ router.get('/refeicoes', autenticacao, RefeicoesController.listarRefeicoes);
 
 router.post('/notificacoes/registrar-token', autenticacao, registrarTokenValidation, NotificacoesController.registrarToken);
 router.get('/perfil', autenticacao, UsuariosController.buscarPerfil);
+
+router.get('/agua', autenticacao, AguaController.listar);
+router.post('/agua', autenticacao, AguaController.registrar);
+router.delete('/agua/:id', autenticacao, AguaController.remover);
 
 router.get('/mediaRefeicoes', autenticacao, mediaValidation, UsuariosController.mediaRefeicao);
 

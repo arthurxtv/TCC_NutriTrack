@@ -1,8 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import Slider from '@react-native-community/slider';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   SafeAreaView,
   ScrollView,
   Text,
@@ -11,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import CabecalhoTela from '../components/CabecalhoTela';
+import MetaAgua from '../components/MetaAgua';
 import {
   buscarPerfil,
   completarPerfil,
@@ -21,6 +25,7 @@ import criarEstilos from '../styles/FormularioStyles';
 import { useEstilos } from '../contexts/AppTheme';
 import { lerNumero, textoNumero } from '../utils/formatacao';
 import { calcularMacrosEmGramas, OBJETIVOS } from '../utils/opcoesPerfil';
+import { calcularHidratacao, formatarLitros, litrosParaMl } from '../utils/hidratacao';
 
 const CALORIAS_MINIMAS = 1200;
 const CALORIAS_MAXIMAS = 4500;
@@ -38,6 +43,47 @@ export default function MinhasMetas() {
   const [proteina, setProteina] = useState('');
   const [carboidrato, setCarboidrato] = useState('');
   const [gordura, setGordura] = useState('');
+  const [metaAgua, setMetaAgua] = useState('');
+  const hidratacao = calcularHidratacao(perfil?.peso, perfil?.data_de_nascimento);
+  const scrollRef = useRef(null);
+  const metaAguaRef = useRef(null);
+  const metaAguaFocada = useRef(false);
+  const frameScroll = useRef(null);
+
+  const cancelarScrollAgendado = useCallback(() => {
+    if (frameScroll.current !== null) {
+      cancelAnimationFrame(frameScroll.current);
+      frameScroll.current = null;
+    }
+  }, []);
+
+  const revelarMetaAgua = useCallback(() => {
+    cancelarScrollAgendado();
+    if (!metaAguaFocada.current) return;
+    // Measure after the keyboard has resized the available scroll area.
+    frameScroll.current = requestAnimationFrame(() => {
+      frameScroll.current = requestAnimationFrame(() => {
+        frameScroll.current = null;
+        const campo = metaAguaRef.current;
+        if (!campo || !metaAguaFocada.current) return;
+        if (Platform.OS === 'web') {
+          campo.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        } else {
+          scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(campo, 24, true);
+        }
+      });
+    });
+  }, [cancelarScrollAgendado]);
+
+  useEffect(() => {
+    const mostrar = Keyboard.addListener('keyboardDidShow', revelarMetaAgua);
+    const ocultar = Keyboard.addListener('keyboardDidHide', cancelarScrollAgendado);
+    return () => {
+      mostrar.remove();
+      ocultar.remove();
+      cancelarScrollAgendado();
+    };
+  }, [cancelarScrollAgendado, revelarMetaAgua]);
 
   const aplicarSugestao = (objetivoEscolhido, caloriasEscolhidas) => {
     const macros = calcularMacrosEmGramas(objetivoEscolhido, caloriasEscolhidas);
@@ -51,6 +97,11 @@ export default function MinhasMetas() {
       try {
         const dados = await buscarPerfil();
         setPerfil(dados);
+        const sugestaoAgua = calcularHidratacao(dados.peso, dados.data_de_nascimento);
+        if (sugestaoAgua) {
+          const salva = Number(dados.meta_agua_ml);
+          setMetaAgua(formatarLitros(Math.max(sugestaoAgua.minimoMl, Number.isFinite(salva) ? salva : 0)));
+        }
 
         const objetivoSalvo = dados.objetivo_principal || 'manter_peso';
         const caloriasSalvas = Number(dados.meta_calorica) || 2000;
@@ -93,11 +144,20 @@ export default function MinhasMetas() {
   const macrosDivergentes = diferencaMacros > calorias * 0.1;
 
   const salvar = async () => {
+    if (salvando) return;
     setMensagemErro('');
     setMensagemSucesso('');
 
     if (!dadosCorporaisCompletos(perfil)) {
       setMensagemErro('Complete seus dados em "Editar Perfil" antes de definir suas metas.');
+      return;
+    }
+
+    const metaAguaMl = litrosParaMl(metaAgua);
+    if (!hidratacao || metaAguaMl === null || metaAguaMl < hidratacao.minimoMl || metaAguaMl > 20000) {
+      setMensagemErro(hidratacao
+        ? `Informe uma meta de água entre ${formatarLitros(hidratacao.minimoMl)} e 20 L por dia.`
+        : 'Confira seu peso e sua data de nascimento em Editar Perfil para calcular a meta de água.');
       return;
     }
 
@@ -118,6 +178,7 @@ export default function MinhasMetas() {
         meta_proteina: proteinaNumero,
         meta_carboidrato: carboidratoNumero,
         meta_gordura: gorduraNumero,
+        meta_agua_ml: metaAguaMl,
       });
       await completarPerfil(payload);
       setPerfil({ ...perfil, ...payload });
@@ -133,14 +194,19 @@ export default function MinhasMetas() {
     <SafeAreaView style={estilos.areaSegura}>
       <CabecalhoTela titulo="Minhas Metas" />
 
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {carregando ? (
         <View style={estilos.containerCarregando}>
           <ActivityIndicator size="large" color={cores.primaria} />
         </View>
       ) : (
         <ScrollView
+          ref={scrollRef}
+          style={{ flex: 1 }}
           contentContainerStyle={estilos.conteudo}
+          onLayout={revelarMetaAgua}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           showsVerticalScrollIndicator={false}
         >
           <View style={estilos.pagina}>
@@ -185,6 +251,23 @@ export default function MinhasMetas() {
                 thumbTintColor={cores.primaria}
               />
             </View>
+
+            <MetaAgua
+              hidratacao={hidratacao}
+              peso={perfil?.peso}
+              value={metaAgua}
+              onChangeText={setMetaAgua}
+              disabled={salvando}
+              inputRef={metaAguaRef}
+              onFocus={() => {
+                metaAguaFocada.current = true;
+                revelarMetaAgua();
+              }}
+              onBlur={() => {
+                metaAguaFocada.current = false;
+                cancelarScrollAgendado();
+              }}
+            />
 
             <View style={estilos.cartao}>
               <Text style={estilos.tituloCartao}>Macronutrientes (gramas por dia)</Text>
@@ -249,6 +332,7 @@ export default function MinhasMetas() {
           </View>
         </ScrollView>
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

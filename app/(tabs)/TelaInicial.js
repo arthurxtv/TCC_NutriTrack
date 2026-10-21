@@ -13,6 +13,8 @@ import { useDadosRefeicoes } from "../../hooks/use-dados-refeicoes";
 import { resumoDoDia, percentual } from "../../utils/resumoRefeicoes";
 import criarEstilos from '../../styles/TelaInicialStyles';
 import { useEstilos } from '../../contexts/AppTheme';
+import ResumoAgua from '../../components/ResumoAgua';
+import { useDadosAgua } from '../../hooks/use-dados-agua';
 
 function formatarNumero(valor) {
   const numero = Number(valor);
@@ -29,6 +31,7 @@ function formatarHorario(data) {
 export default function TelaInicial() {
   const { cores, estilos } = useEstilos(criarEstilos);
   const { refeicoes, perfil, carregando, mensagemErro, atualizar } = useDadosRefeicoes();
+  const agua = useDadosAgua();
   const metas = {
     calorias: Number(perfil?.meta_calorica) || 2000,
     proteinas: Number(perfil?.meta_proteina) || 150,
@@ -83,7 +86,7 @@ export default function TelaInicial() {
         style={estilos.conteudo}
         contentContainerStyle={estilos.conteudoInterno}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={carregando} onRefresh={atualizar} tintColor={cores.primaria} />}
+        refreshControl={<RefreshControl refreshing={carregando || agua.carregando} onRefresh={() => { atualizar(); agua.atualizar(); }} tintColor={cores.primaria} />}
       >
         {carregando && (
           <View style={estilos.containerCarregando}>
@@ -176,6 +179,8 @@ export default function TelaInicial() {
                 </View>
               </View>
             ))}
+
+            <ResumoAgua {...agua} />
 
             <View style={estilos.cartaoRefeicoes}>
               <Text style={estilos.tituloCartao}>Refeições de Hoje</Text>
