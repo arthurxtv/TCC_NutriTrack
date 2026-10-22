@@ -5,6 +5,7 @@ import { UsuariosProvider } from "../../database/providers/usuarios";
 import { ItemRefeicao } from "../../database/types/Refeicao";
 import {
   analisarImagemRefeicao,
+  ErroAnaliseRefeicao,
   enviarNotificacao,
 } from "../../shared/services";
 
@@ -18,9 +19,9 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
   const { nomeRefeicao } = req.body;
   const usuario_id = req.usuarioId;
 
-  if (!nomeRefeicao) {
+  if (typeof nomeRefeicao !== "string" || !nomeRefeicao.trim() || nomeRefeicao.trim().length > 255) {
     return res.status(StatusCodes.BAD_REQUEST).json({
-      erros: { default: "Nome da refeição é obrigatório" },
+      erros: { default: "Informe um nome de refeição com até 255 caracteres." },
     });
   }
 
@@ -30,16 +31,27 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
     });
   }
 
+  const controle = new AbortController();
+  const cancelar = () => controle.abort();
+  const aoFechar = () => {
+    if (!res.writableEnded) cancelar();
+  };
+  req.once("aborted", cancelar);
+  res.once("close", aoFechar);
+  if (req.aborted || res.destroyed) cancelar();
+
   try {
+    const imagemBase64 = req.file.buffer.toString("base64");
+    const mimeType = req.file.mimetype;
+    const analise = await analisarImagemRefeicao(imagemBase64, mimeType, {
+      signal: controle.signal,
+    });
+    if (controle.signal.aborted) return;
+
     const totalCaloriasAntes = await RefeicoesProvider.somarCaloriasDoDia(
       Number(usuario_id),
     );
-
-    const imagemBase64 = req.file.buffer.toString("base64");
-    const mimeType = req.file.mimetype;
-    const analise = await analisarImagemRefeicao(imagemBase64, mimeType);
-
-    console.log("Análise recebida:", JSON.stringify(analise, null, 2));
+    if (controle.signal.aborted) return;
 
     const itens: ItemRefeicao[] = analise.alimentos.map((alimento) => ({
       nome: alimento.nome,
@@ -50,11 +62,9 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
       gorduras: alimento.gordura_g,
     }));
 
-    console.log("Itens mapeados:", itens);
-
     const resultado = await RefeicoesProvider.createRefeicao({
       id_usuario: usuario_id,
-      nomeRefeicao,
+      nomeRefeicao: nomeRefeicao.trim(),
       total_calorias: analise.total_calorias,
       total_proteinas: analise.total_proteina_g,
       total_carboidratos: analise.total_carboidrato_g,
@@ -68,36 +78,57 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
       });
     }
 
-    await enviarNotificacao({
-      usuario_id: Number(usuario_id),
-      titulo: "Refeição registrada! 🍽️",
-      mensagem: `${nomeRefeicao} adicionada com ${Math.round(analise.total_calorias)} kcal.`,
-      tipo: "feedback",
-    });
+    try {
+      await enviarNotificacao({
+        usuario_id: Number(usuario_id),
+        titulo: "Refeição registrada! 🍽️",
+        mensagem: `${nomeRefeicao.trim()} adicionada com aproximadamente ${Math.round(analise.total_calorias)} kcal.`,
+        tipo: "feedback",
+      });
 
-    const totalCaloriasDepois = totalCaloriasAntes + analise.total_calorias;
-    const perfil = await UsuariosProvider.buscarPerfil(Number(usuario_id));
+      const totalCaloriasDepois = totalCaloriasAntes + analise.total_calorias;
+      const perfil = await UsuariosProvider.buscarPerfil(Number(usuario_id));
 
-    if (!(perfil instanceof Error) && perfil.meta_calorica) {
-      const cruzouAMetaAgora =
-        totalCaloriasAntes < perfil.meta_calorica &&
-        totalCaloriasDepois >= perfil.meta_calorica;
+      if (!(perfil instanceof Error) && perfil.meta_calorica) {
+        const cruzouAMetaAgora =
+          totalCaloriasAntes < perfil.meta_calorica &&
+          totalCaloriasDepois >= perfil.meta_calorica;
 
-      if (cruzouAMetaAgora) {
-        await enviarNotificacao({
-          usuario_id: Number(usuario_id),
-          titulo: "Meta atingida! 🎯",
-          mensagem: `Você atingiu sua meta de ${Math.round(perfil.meta_calorica)} kcal hoje.`,
-          tipo: "meta",
-        });
+        if (cruzouAMetaAgora) {
+          await enviarNotificacao({
+            usuario_id: Number(usuario_id),
+            titulo: "Meta atingida! 🎯",
+            mensagem: `Você atingiu sua meta de ${Math.round(perfil.meta_calorica)} kcal hoje.`,
+            tipo: "meta",
+          });
+        }
       }
+    } catch {
+      console.warn("Refeição salva; não foi possível concluir suas notificações.");
     }
 
-    return res.status(StatusCodes.OK).json(resultado);
+    if (controle.signal.aborted) return;
+    return res.status(StatusCodes.OK).json({ ...resultado, avisos: analise.avisos });
   } catch (error) {
-    console.error(error);
-    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-      erros: { default: "Erro ao analisar imagem" },
+    if (controle.signal.aborted) return;
+    if (error instanceof ErroAnaliseRefeicao) {
+      const status = error.codigo === "RESPOSTA_IA_INVALIDA"
+        ? StatusCodes.BAD_GATEWAY
+        : StatusCodes.UNPROCESSABLE_ENTITY;
+      return res.status(status).json({
+        erros: { default: error.message },
+      });
+    }
+    const statusApi = (error as { status?: unknown } | null)?.status;
+    const indisponivel = statusApi === 429 || statusApi === 503 || statusApi === 504;
+    console.error("Falha na análise da refeição.");
+    return res.status(indisponivel ? StatusCodes.SERVICE_UNAVAILABLE : StatusCodes.BAD_GATEWAY).json({
+      erros: { default: indisponivel
+        ? "A análise de fotos está temporariamente indisponível. Aguarde um pouco e tente novamente."
+        : "Não foi possível concluir a análise da foto. Tente outra foto ou registre os alimentos manualmente." },
     });
+  } finally {
+    req.off("aborted", cancelar);
+    res.off("close", aoFechar);
   }
 };
