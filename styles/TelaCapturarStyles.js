@@ -34,6 +34,84 @@ const criarEstilos = (cores) => StyleSheet.create({
     paddingTop: 24,
   },
   resultadoInterno: { padding: 20 },
+  cartaoResultado: {
+    backgroundColor: cores.cartaoFundo,
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 16,
+  },
+  tituloEstimativa: {
+    color: cores.textoPrincipal,
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  caloriasResultado: {
+    color: cores.textoPrincipal,
+    fontSize: 32,
+    fontWeight: '700',
+  },
+  macrosResultado: {
+    color: cores.textoPrincipal,
+    marginTop: 8,
+    lineHeight: 21,
+  },
+  legendaEstimativa: {
+    color: cores.textoSecundario,
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 10,
+  },
+  cartaoAvisos: {
+    backgroundColor: cores.fundoAmbarClaro,
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 12,
+  },
+  linhaTituloAvisos: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  tituloAvisos: {
+    color: cores.textoPrincipal,
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  textoAviso: {
+    color: cores.textoPrincipal,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 5,
+  },
+  cartaoItemResultado: {
+    backgroundColor: cores.cartaoFundo,
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 10,
+  },
+  nomeItemResultado: {
+    color: cores.textoPrincipal,
+    fontWeight: '600',
+  },
+  quantidadeItemResultado: {
+    color: cores.textoSecundario,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 4,
+  },
+  entradaNomeRefeicao: {
+    borderWidth: 1,
+    borderColor: cores.bordaClara,
+    borderRadius: 8,
+    padding: 12,
+    width: '100%',
+    marginVertical: 16,
+    color: cores.textoPrincipal,
+    backgroundColor: cores.cartaoFundo,
+  },
   circuloCamera: {
     width: 88,
     height: 88,
@@ -77,6 +155,13 @@ const criarEstilos = (cores) => StyleSheet.create({
     textAlign: 'center',
     marginBottom: 28,
   },
+  textoErro: {
+    color: '#ffaaa3',
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
   botaoAbrirCamera: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -91,6 +176,7 @@ const criarEstilos = (cores) => StyleSheet.create({
     color: '#fff',
     marginLeft: 8,
   },
+  botaoDesabilitado: { opacity: 0.5 },
 });
 
 export default criarEstilos;
