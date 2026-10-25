@@ -2,8 +2,10 @@
 
 ## Fluxo
 
-O modelo continua sendo `gemini-3.5-flash`, pelo SDK `@google/genai`. A análise usa
-duas chamadas sequenciais, sem repetição automática:
+O modelo padrão é `gemini-3.5-flash-lite`, pelo SDK `@google/genai`. A variável
+`GEMINI_MODEL` permite configurar outro modelo no servidor; as duas etapas usam
+sempre o mesmo modelo, sem fallback automático. A análise usa duas chamadas
+sequenciais, sem repetição automática:
 
 1. **Detecção visual:** recebe a imagem e retorna alimentos identificáveis,
    descrições curtas de evidência visual e regiões não identificadas. Não pede
@@ -37,7 +39,39 @@ validação local.
   em um erro que incentive um novo envio da mesma foto.
 
 O sucesso mantém o contrato anterior (`itensNewRefeicao` e totais), com `avisos`
-adicionais. Não há migração SQL nem mudança de modelo ou de credenciais.
+adicionais. Não há migração SQL ou troca de credenciais.
+
+## Configuração no Render
+
+Em **Environment**, configure `GEMINI_MODEL=gemini-3.5-flash-lite` e mantenha a
+chave existente em `GEMINI_API_KEY`. Publique a versão atualizada da API e confira
+o deploy como **Live** antes de testar. A configuração do modelo fica no backend
+e não exige outro APK nem alteração no endereço público da API.
+
+Um teste real com uma fotografia pública de café concluiu as duas etapas com
+HTTP 200 usando o modelo padrão. Isso verifica a integração naquele ambiente e
+naquele momento; não comprova precisão em pratos variados nem disponibilidade
+contínua. O projeto do Google usado no Render também precisa ter acesso e cota
+para o modelo escolhido. Trocar de modelo não aumenta a cota do modelo anterior
+e não torna o serviço ilimitado.
+
+## Diagnóstico de falhas
+
+No SDK 2.13.0, configurar `retryOptions` globalmente faz erros HTTP perderem o
+status original, inclusive com uma única tentativa. O serviço omite essa opção;
+testes com o SDK real e transporte simulado verificam uma requisição por etapa
+e a preservação do status. A falha também informa sua etapa: detecção ou nutrição.
+
+Os erros devolvem `erros.default`, `erros.codigo` e `erros.referencia`. Os logs
+registram referência, etapa, código, modelo, status de origem quando disponível e duração.
+Não registram a resposta bruta do provedor, fotografias, prompts ou credenciais.
+Falhas na leitura ou gravação no banco têm códigos próprios.
+
+Uma cota diária só é identificada quando os detalhes estruturados de um erro 429
+indicam um limite por dia. Quando o provedor informa tempo de espera, a API
+retorna o cabeçalho `Retry-After`; esse cabeçalho não bloqueia novas tentativas
+automaticamente no aplicativo. O diagnóstico não comprova a causa de falhas em
+outro ambiente: é necessário observar o código e a etapa nos logs desse serviço.
 
 ## Imagem e apresentação
 
@@ -82,7 +116,7 @@ depende dessa avaliação com imagens reais.
 
 ```sh
 npm run build
-node --test tests/gemini-analise.test.cjs tests/refeicao-analise.test.cjs
+node --test tests/gemini-analise.test.cjs tests/gemini-erros.test.cjs tests/refeicao-analise.test.cjs
 ```
 
 Os testes simulam Gemini, banco e notificações. Nenhuma fotografia, chamada de IA

@@ -1,13 +1,17 @@
 import { Request, Response } from "express";
 import { StatusCodes } from "http-status-codes";
+import { randomUUID } from "node:crypto";
 import { RefeicoesProvider } from "../../database/providers/refeicoes/Index";
 import { UsuariosProvider } from "../../database/providers/usuarios";
 import { ItemRefeicao } from "../../database/types/Refeicao";
 import {
   analisarImagemRefeicao,
   ErroAnaliseRefeicao,
+  FalhaServicoGemini,
+  MODELO_GEMINI,
   enviarNotificacao,
 } from "../../shared/services";
+import { diagnosticarErroGemini } from "../../shared/services/geminiErrors";
 
 export const analisarRefeicao = async (req: Request, res: Response) => {
   if (!req.file) {
@@ -31,6 +35,9 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
     });
   }
 
+  const referencia = randomUUID().slice(0, 8);
+  const inicio = Date.now();
+  let etapa: "analise" | "leitura_totais" | "persistencia" = "analise";
   const controle = new AbortController();
   const cancelar = () => controle.abort();
   const aoFechar = () => {
@@ -48,6 +55,7 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
     });
     if (controle.signal.aborted) return;
 
+    etapa = "leitura_totais";
     const totalCaloriasAntes = await RefeicoesProvider.somarCaloriasDoDia(
       Number(usuario_id),
     );
@@ -62,6 +70,7 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
       gorduras: alimento.gordura_g,
     }));
 
+    etapa = "persistencia";
     const resultado = await RefeicoesProvider.createRefeicao({
       id_usuario: usuario_id,
       nomeRefeicao: nomeRefeicao.trim(),
@@ -73,9 +82,7 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
     });
 
     if (resultado instanceof Error) {
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        erros: { default: resultado.message },
-      });
+      throw resultado;
     }
 
     try {
@@ -115,17 +122,37 @@ export const analisarRefeicao = async (req: Request, res: Response) => {
       const status = error.codigo === "RESPOSTA_IA_INVALIDA"
         ? StatusCodes.BAD_GATEWAY
         : StatusCodes.UNPROCESSABLE_ENTITY;
+      console.warn("Análise de refeição não concluída.", JSON.stringify({
+        referencia, etapa: "validacao", codigo: error.codigo, duracaoMs: Date.now() - inicio,
+      }));
       return res.status(status).json({
-        erros: { default: error.message },
+        erros: { default: error.message, codigo: error.codigo, referencia },
       });
     }
-    const statusApi = (error as { status?: unknown } | null)?.status;
-    const indisponivel = statusApi === 429 || statusApi === 503 || statusApi === 504;
-    console.error("Falha na análise da refeição.");
-    return res.status(indisponivel ? StatusCodes.SERVICE_UNAVAILABLE : StatusCodes.BAD_GATEWAY).json({
-      erros: { default: indisponivel
-        ? "A análise de fotos está temporariamente indisponível. Aguarde um pouco e tente novamente."
-        : "Não foi possível concluir a análise da foto. Tente outra foto ou registre os alimentos manualmente." },
+    const diagnostico = etapa === "analise"
+      ? diagnosticarErroGemini(error)
+      : {
+        codigo: etapa === "leitura_totais" ? "BANCO_LEITURA_FALHOU" : "BANCO_GRAVACAO_FALHOU",
+        statusHttp: StatusCodes.INTERNAL_SERVER_ERROR,
+        mensagem: "Não foi possível consultar ou salvar os dados da refeição. Tente novamente mais tarde.",
+        statusOrigem: undefined,
+        esperaSegundos: undefined,
+        motivo: undefined,
+      };
+    console.error("Falha na análise da refeição.", JSON.stringify({
+      referencia,
+      etapa: error instanceof FalhaServicoGemini ? error.etapa : etapa,
+      codigo: diagnostico.codigo,
+      ...(etapa === "analise" ? { modelo: MODELO_GEMINI } : {}),
+      statusOrigem: diagnostico.statusOrigem,
+      motivo: diagnostico.motivo,
+      duracaoMs: Date.now() - inicio,
+    }));
+    if (diagnostico.esperaSegundos) {
+      res.setHeader("Retry-After", String(diagnostico.esperaSegundos));
+    }
+    return res.status(diagnostico.statusHttp).json({
+      erros: { default: diagnostico.mensagem, codigo: diagnostico.codigo, referencia },
     });
   } finally {
     req.off("aborted", cancelar);

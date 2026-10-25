@@ -11,7 +11,7 @@ const codigoServico = ts.transpileModule(fs.readFileSync(arquivoServico, 'utf8')
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText;
 
-function carregarServico(respostas) {
+function carregarServico(respostas, { ClasseSDK, env = {} } = {}) {
   const chamadas = [];
   const construtores = [];
   class GoogleGenAIFalso {
@@ -32,9 +32,9 @@ function carregarServico(respostas) {
   const exports = {};
   vm.runInNewContext(codigoServico, {
     exports,
-    process: { env: { GEMINI_API_KEY: 'chave-exclusiva-do-teste-sem-acesso-externo' } },
+    process: { env: { GEMINI_API_KEY: 'chave-exclusiva-do-teste-sem-acesso-externo', ...env } },
     require(nome) {
-      if (nome === '@google/genai') return { GoogleGenAI: GoogleGenAIFalso };
+      if (nome === '@google/genai') return { GoogleGenAI: ClasseSDK || GoogleGenAIFalso };
       if (nome === 'yup') return yup;
       throw new Error(`Módulo externo inesperado: ${nome}`);
     },
@@ -85,13 +85,12 @@ test('análise usa duas etapas com a mesma imagem, JSON Schema e nenhuma repeti�
   assert.equal(servico.construtores.length, 1);
   assert.deepEqual(simples(servico.construtores[0]), {
     apiKey: 'chave-exclusiva-do-teste-sem-acesso-externo',
-    httpOptions: { retryOptions: { attempts: 1 } },
   });
   assert.equal(servico.chamadas.length, 2);
   for (const chamada of servico.chamadas) {
-    assert.equal(chamada.model, 'gemini-3.5-flash');
+    assert.equal(chamada.model, 'gemini-3.5-flash-lite');
     assert.equal(chamada.config.responseMimeType, 'application/json');
-    assert.equal(chamada.config.httpOptions.retryOptions.attempts, 1);
+    assert.equal(chamada.config.httpOptions?.retryOptions, undefined);
     assert.equal(chamada.config.abortSignal, controller.signal);
     assert.equal(chamada.config.responseJsonSchema.additionalProperties, false);
     assert.deepEqual(simples(chamada.contents[0].parts[1]), {
@@ -105,6 +104,25 @@ test('análise usa duas etapas com a mesma imagem, JSON Schema e nenhuma repeti�
   assert.equal(schemaFinal.maxItems, 2);
   assert.deepEqual(simples(schemaFinal.items.properties.id.enum), [1, 2]);
   assert.equal(schemaFinal.items.additionalProperties, false);
+});
+
+test('modelo configurado é o mesmo nas duas etapas, com padrão estável e sem fallback', async (t) => {
+  for (const [configurado, esperado] of [
+    [undefined, 'gemini-3.5-flash-lite'],
+    ['', 'gemini-3.5-flash-lite'],
+    ['   ', 'gemini-3.5-flash-lite'],
+    [' gemini-2.5-pro ', 'gemini-2.5-pro'],
+    ['gemini-3.5-flash', 'gemini-3.5-flash'],
+  ]) {
+    await t.test(configurado === undefined ? 'variável ausente' : `configuração ${JSON.stringify(configurado)}`, async () => {
+      const servico = carregarServico([deteccaoPadrao(), estimativasPadrao()], {
+        env: { GEMINI_MODEL: configurado },
+      });
+      assert.equal(servico.MODELO_GEMINI, esperado);
+      await servico.analisarImagemRefeicao(...foto);
+      assert.deepEqual(servico.chamadas.map((chamada) => chamada.model), [esperado, esperado]);
+    });
+  }
 });
 
 test('IDs são atribuídos pelo servidor; reordenar estimativas não troca nomes, porções ou nutrientes', async () => {
@@ -322,13 +340,102 @@ test('cancelamento durante a segunda etapa não retorna uma análise concluída'
   assert.equal(servico.chamadas.length, 2);
 });
 
-test('erro 429 do SDK é propagado sem repetição ou fallback em qualquer etapa', async (t) => {
+test('erro 429 do SDK preserva status, etapa e causa sem repetição ou fallback', async (t) => {
   for (const etapa of [1, 2]) {
     await t.test(`limite atingido na etapa ${etapa}`, async () => {
       const erroSDK = Object.assign(new Error('Limite de requisições no teste'), { status: 429, name: 'ApiError' });
       const servico = carregarServico(etapa === 1 ? [erroSDK] : [deteccaoPadrao(), erroSDK]);
-      await assert.rejects(servico.analisarImagemRefeicao(...foto), (erro) => erro === erroSDK && erro.status === 429);
+      await assert.rejects(servico.analisarImagemRefeicao(...foto), (erro) => {
+        assert.equal(erro.name, 'FalhaServicoGemini');
+        assert.equal(erro.status, 429);
+        assert.equal(erro.etapa, etapa === 1 ? 'deteccao' : 'nutricao');
+        assert.equal(erro.cause, erroSDK);
+        assert.doesNotMatch(erro.message, /Limite de requisições no teste/);
+        return true;
+      });
       assert.equal(servico.chamadas.length, etapa);
     });
+  }
+});
+
+test('SDK real preserva erros HTTP sem retry e sem acessar um serviço externo', async (t) => {
+  const { GoogleGenAI } = require('@google/genai');
+  const fetchOriginal = global.fetch;
+  class SDKLocal extends GoogleGenAI {
+    constructor(opcoes) {
+      super({ ...opcoes, vertexai: false, httpOptions: { ...opcoes.httpOptions, baseUrl: 'http://127.0.0.1:9' } });
+    }
+  }
+  try {
+    for (const status of [400, 401, 403, 404, 429, 500, 503, 504]) {
+      await t.test(`HTTP ${status} faz uma única requisição e mantém o status de origem`, async () => {
+        let chamadas = 0;
+        global.fetch = async (url) => {
+          chamadas++;
+          assert.equal(new URL(String(url)).hostname, '127.0.0.1');
+          return new Response(JSON.stringify({ error: { code: status, message: 'Erro simulado do serviço', status: 'SIMULATED' } }), {
+            status, statusText: status === 429 ? 'Too Many Requests' : 'Simulated upstream error',
+            headers: { 'Content-Type': 'application/json' },
+          });
+        };
+        const servico = carregarServico([], { ClasseSDK: SDKLocal });
+        await assert.rejects(servico.analisarImagemRefeicao(...foto), (erro) => {
+          assert.equal(erro.name, 'FalhaServicoGemini');
+          assert.equal(erro.etapa, 'deteccao');
+          assert.equal(erro.status, status);
+          assert.equal(erro.cause.name, 'ApiError');
+          assert.equal(erro.cause.status, status);
+          assert.doesNotMatch(erro.message, /Erro simulado do serviço/);
+          return true;
+        });
+        assert.equal(chamadas, 1);
+      });
+    }
+  } finally {
+    global.fetch = fetchOriginal;
+  }
+});
+
+test('SDK real usa o modelo configurado na URL e serializa JSON Schema nas duas etapas', async (t) => {
+  const { GoogleGenAI } = require('@google/genai');
+  const fetchOriginal = global.fetch;
+  class SDKLocal extends GoogleGenAI {
+    constructor(opcoes) {
+      super({ ...opcoes, vertexai: false, httpOptions: { ...opcoes.httpOptions, baseUrl: 'http://127.0.0.1:9' } });
+    }
+  }
+  try {
+    for (const [configurado, esperado] of [[undefined, 'gemini-3.5-flash-lite'], [' gemini-2.5-pro ', 'gemini-2.5-pro']]) {
+      await t.test(esperado, async () => {
+        const corpos = [];
+        const respostas = [deteccaoPadrao(), estimativasPadrao()];
+        global.fetch = async (url, opcoes) => {
+          assert.equal(new URL(String(url)).hostname, '127.0.0.1');
+          assert.equal(new URL(String(url)).pathname, `/v1beta/models/${esperado}:generateContent`);
+          const corpo = JSON.parse(opcoes.body);
+          corpos.push(corpo);
+          assert.equal(opcoes.method, 'POST');
+          assert.equal(corpo.generationConfig.responseMimeType, 'application/json');
+          assert.equal(corpo.generationConfig.responseJsonSchema.additionalProperties, false);
+          assert.equal(corpo.generationConfig.httpOptions, undefined);
+          assert.equal(corpo.generationConfig.abortSignal, undefined);
+          assert.equal(corpo.httpOptions, undefined);
+          assert.equal(corpo.retryOptions, undefined);
+          assert.deepEqual(corpo.contents[0].parts[1], { inlineData: { mimeType: foto[1], data: foto[0] } });
+          const resultado = respostas[corpos.length - 1];
+          assert.ok(resultado, 'Não deve existir uma terceira requisição.');
+          return new Response(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(resultado) }] }, finishReason: 'STOP' }] }), {
+            status: 200, headers: { 'Content-Type': 'application/json' },
+          });
+        };
+        const servico = carregarServico([], { ClasseSDK: SDKLocal, env: { GEMINI_MODEL: configurado } });
+        const resultado = await servico.analisarImagemRefeicao(...foto, { signal: new AbortController().signal });
+        assert.equal(corpos.length, 2);
+        assert.equal(resultado.total_calorias, 260);
+        assert.deepEqual(corpos[1].generationConfig.responseJsonSchema.properties.estimativas.items.properties.id, { type: 'integer', enum: [1, 2] });
+      });
+    }
+  } finally {
+    global.fetch = fetchOriginal;
   }
 });
