@@ -128,9 +128,81 @@ test('análise de fotografia pela API autenticada', async (t) => {
       const resposta = await enviar();
       assert.equal(resposta.status, 503);
       const dados = await resposta.json();
-      assert.match(dados.erros.default, /temporariamente indisponível/);
+      assert.equal(dados.erros.codigo, 'IA_LIMITE_TEMPORARIO');
+      assert.equal(resposta.headers.get('retry-after'), '60');
       assert.doesNotMatch(JSON.stringify(dados), /INTERNAL API DETAIL/);
       assert.equal(salvar.mock.callCount(), 0);
+    });
+
+    for (const [statusOrigem, codigo, statusResposta] of [
+      [400, 'IA_REQUISICAO_INVALIDA', 502],
+      [401, 'IA_CONFIGURACAO', 503],
+      [403, 'IA_CONFIGURACAO', 503],
+      [404, 'IA_MODELO_INDISPONIVEL', 503],
+      [503, 'IA_INDISPONIVEL', 503],
+      [504, 'IA_TEMPO_ESGOTADO', 503],
+    ]) {
+      await t.test(`falha Gemini ${statusOrigem} registra a etapa sem expor a causa bruta`, async (ctx) => {
+        ctx.mock.method(gemini, 'analisarImagemRefeicao', async () => {
+          throw new gemini.FalhaServicoGemini('nutricao',
+            Object.assign(new Error('SEGREDO_NAO_PODE_APARECER'), { status: statusOrigem }));
+        });
+        const salvar = ctx.mock.method(RefeicoesProvider, 'createRefeicao');
+        const log = ctx.mock.method(console, 'error', () => undefined);
+        const resposta = await enviar();
+        const dados = await resposta.json();
+        assert.equal(resposta.status, statusResposta);
+        assert.equal(dados.erros.codigo, codigo);
+        assert.match(dados.erros.referencia, /^[a-f0-9]{8}$/);
+        assert.equal(salvar.mock.callCount(), 0);
+        const registro = JSON.parse(log.mock.calls[0].arguments[1]);
+        assert.equal(registro.etapa, 'nutricao');
+        assert.equal(registro.statusOrigem, statusOrigem);
+        assert.equal(registro.codigo, codigo);
+        assert.equal(registro.referencia, dados.erros.referencia);
+        assert.doesNotMatch(JSON.stringify([dados, registro]), /SEGREDO_NAO_PODE_APARECER/);
+      });
+    }
+
+    await t.test('cota diária inclui espera informada pelo Google e não grava dados', async (ctx) => {
+      ctx.mock.method(gemini, 'analisarImagemRefeicao', async () => {
+        const causa = Object.assign(new Error(JSON.stringify({ error: {
+          code: 429, status: 'RESOURCE_EXHAUSTED',
+          details: [
+            { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [
+              { quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' },
+            ] },
+            { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '55661s' },
+          ],
+        } })), { status: 429 });
+        throw new gemini.FalhaServicoGemini('deteccao', causa);
+      });
+      ctx.mock.method(console, 'error', () => undefined);
+      const salvar = ctx.mock.method(RefeicoesProvider, 'createRefeicao');
+      const resposta = await enviar();
+      const dados = await resposta.json();
+      assert.equal(resposta.status, 503);
+      assert.equal(dados.erros.codigo, 'IA_COTA_DIARIA');
+      assert.match(dados.erros.default, /diári/);
+      assert.equal(resposta.headers.get('retry-after'), '55661');
+      assert.equal(salvar.mock.callCount(), 0);
+    });
+
+    await t.test('falha ao ler totais do banco não é atribuída ao Gemini', async (ctx) => {
+      ctx.mock.method(gemini, 'analisarImagemRefeicao', async () => analiseValida);
+      ctx.mock.method(RefeicoesProvider, 'somarCaloriasDoDia', async () => {
+        throw new Error('SQL_E_CREDENCIAIS_NAO_PODEM_APARECER');
+      });
+      const log = ctx.mock.method(console, 'error', () => undefined);
+      const salvar = ctx.mock.method(RefeicoesProvider, 'createRefeicao');
+      const resposta = await enviar();
+      const dados = await resposta.json();
+      assert.equal(resposta.status, 500);
+      assert.equal(dados.erros.codigo, 'BANCO_LEITURA_FALHOU');
+      assert.equal(salvar.mock.callCount(), 0);
+      const registro = JSON.parse(log.mock.calls[0].arguments[1]);
+      assert.equal(registro.etapa, 'leitura_totais');
+      assert.doesNotMatch(JSON.stringify([dados, registro]), /SQL_E_CREDENCIAIS_NAO_PODEM_APARECER/);
     });
 
     await t.test('desconectar durante a análise aborta o sinal e impede a gravação', { timeout: 5000 }, async (ctx) => {
