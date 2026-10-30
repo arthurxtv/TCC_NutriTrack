@@ -33,6 +33,13 @@ export const reset_password = async (req: Request<{}, {}, IBodyProps>, res: Resp
     });
   }
 
+  const finalidade = (jwtData as unknown as { purpose?: string }).purpose;
+  if (finalidade !== 'reset') {
+    return res.status(StatusCodes.UNAUTHORIZED).json({
+      erros: { default: 'Token inválido ou expirado' }
+    });
+  }
+
   //const senhaHasheada = await senhaCriptografada(novaSenha);
 
   const resultado = await UsuariosProvider.update(Number(jwtData.uid), novaSenha);

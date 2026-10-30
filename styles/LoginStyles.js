@@ -57,6 +57,20 @@ const criarEstilos = (cores) => StyleSheet.create({
     color: cores.textoPrincipal,
     marginBottom: 16,
   },
+  linkEsqueciSenha: {
+    alignSelf: 'flex-end',
+    marginTop: -8,
+    marginBottom: 14,
+    fontSize: 13,
+    color: '#1f8a5f',
+    fontWeight: '600',
+  },
+  textoErro: {
+    color: '#C0392B',
+    fontSize: 13,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
   botaoEntrar: {
     width: '100%',
     backgroundColor: '#2fa876',
@@ -65,6 +79,9 @@ const criarEstilos = (cores) => StyleSheet.create({
     alignItems: 'center',
     marginTop: 4,
     marginBottom: 20,
+  },
+  botaoDesabilitado: {
+    opacity: 0.6,
   },
   textoEntrar: {
     color: '#fff',

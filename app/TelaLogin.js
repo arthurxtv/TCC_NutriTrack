@@ -102,6 +102,10 @@ export default function NutriTrackLoginScreen() {
                 onSubmitEditing={handleEntrar}
               />
 
+              <TouchableOpacity onPress={() => router.push("/TelaEsqueciSenha")}>
+                <Text style={estilos.linkEsqueciSenha}>Esqueci minha senha</Text>
+              </TouchableOpacity>
+
               {mensagemErro ? (
                 <Text style={estilos.textoErro}>{mensagemErro}</Text>
               ) : null}
