@@ -46,10 +46,6 @@ export default function NutriTrackLoginScreen() {
     }
   };
 
-  const handleGoogle = () => {
-    console.log("login com google");
-  };
-
   return (
     <LinearGradient
       colors={["#2fa876", "#0f3d30"]}
@@ -125,24 +121,8 @@ export default function NutriTrackLoginScreen() {
                 )}
               </TouchableOpacity>
 
-              <View style={estilos.linhaDivisora}>
-                <View style={estilos.tracoDivisor} />
-                <Text style={estilos.textoDivisor}>OU CONTINUE COM</Text>
-                <View style={estilos.tracoDivisor} />
-              </View>
 
-              <TouchableOpacity
-                style={estilos.botaoGoogle}
-                onPress={handleGoogle}
-              >
-                <AntDesign
-                  name="google"
-                  size={18}
-                  color="#000"
-                  style={{ marginRight: 8 }}
-                />
-                <Text style={estilos.textoGoogle}>Entrar com Google</Text>
-              </TouchableOpacity>
+
 
               <View style={estilos.linhaRodape}>
                 <Text style={estilos.textoRodape}>Não tem uma conta? </Text>
