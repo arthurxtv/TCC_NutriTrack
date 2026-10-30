@@ -16,6 +16,9 @@ import { useEstilos } from '../../contexts/AppTheme';
 import ResumoAgua from '../../components/ResumoAgua';
 import { useDadosAgua } from '../../hooks/use-dados-agua';
 
+const ESPACO_TOPO = 20;
+const ESPACO_BARRA_NAVEGACAO = 140;
+
 function formatarNumero(valor) {
   const numero = Number(valor);
   if (Number.isNaN(numero)) return 0;
@@ -83,8 +86,11 @@ export default function TelaInicial() {
       </LinearGradient>
 
       <ScrollView
-        style={estilos.conteudo}
-        contentContainerStyle={estilos.conteudoInterno}
+        style={[estilos.conteudo, { marginTop: 0 }]}
+        contentContainerStyle={[
+          estilos.conteudoInterno,
+          { paddingTop: ESPACO_TOPO, paddingBottom: ESPACO_BARRA_NAVEGACAO },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={carregando || agua.carregando} onRefresh={() => { atualizar(); agua.atualizar(); }} tintColor={cores.primaria} />}
       >
