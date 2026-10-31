@@ -1,65 +1,38 @@
 import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import * as nodemailer from "nodemailer";
 import * as yup from 'yup';
-import { UsuariosProvider } from "../../database/providers/usuarios";
-import { validation } from "../../shared/middlewares";
-import { JWTservice } from '../../shared/services';
+import { validation } from '../../shared/middlewares';
+import { RecuperacaoSenhaService } from '../../shared/services/recuperacaoSenhaService';
+import { EmailService } from '../../shared/services/emailService';
 
-interface IbodyProps {
-  email : string
-}
-export const forgot_PasswordValidation  = validation ((getSchema) =>({
-  body:getSchema<IbodyProps>(yup.object().shape({
-    email:yup.string().required().email().min(5)
-  }))
-}))
+interface IbodyProps { email: string }
 
-const transported = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_SENHA
+export const forgot_PasswordValidation = validation((getSchema) => ({
+  body: getSchema<IbodyProps>(yup.object().shape({
+    email: yup.string().strict().required().email().min(5).max(254),
+  })),
+}));
+
+export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Response) => {
+  // Verifica configuração antes da consulta para não distinguir contas quando o SMTP está indisponível.
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_SENHA) {
+    return res.status(StatusCodes.SERVICE_UNAVAILABLE).json({ erros: { default: 'Recuperação de senha indisponível no momento' } });
   }
-});
-
-export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Response)=>{
-  const {email} = req.body;
-
-  const result = await UsuariosProvider.getByEmail(email);
-
-  if(result instanceof Error){
-    return res.status(StatusCodes.UNAUTHORIZED).json({
-      erros:{
-        default: 'Email inválido',
-      }
-    });
-  }
-  const accessToken = JWTservice.sign({ uid: result.id, purpose: 'reset' }, '15m');
-  if(accessToken === 'JWT_SECRET não foi encontrado'){
-    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-      erros:{
-        default: 'Erro ao gerar o token de acesso',
-      }
-    });
-  }
-  
+  const confirmar = () => res.status(StatusCodes.OK).json('Se o e-mail estiver cadastrado, enviaremos um código de recuperação.');
   try {
-  await transported.sendMail({
-    from: "Equipe NutriTrack <NutriTrack260@gmail.com>",
-    to: email,
-    subject: "Recuperação de senha",
-    html: `<p>Use o código abaixo no app para redefinir sua senha:</p>
-             <h2>${accessToken}</h2>
-             <p>Válido por 15 minutos</p>`
-  })
-  return res.status(StatusCodes.OK).json("Email enviado com sucesso");
-  } catch (error) {
-    console.log(error);
-    return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-      erros:{
-        default : "Erro ao enviar o email",
+    const recuperacao = await RecuperacaoSenhaService.criar(req.body.email.trim());
+    if (recuperacao) {
+      try {
+        await EmailService.enviarRecuperacao(recuperacao.email, recuperacao.token);
+      } catch {
+        try { await RecuperacaoSenhaService.revogar(recuperacao.token); } catch { /* Expira em 15 minutos. */ }
+        // Não registrar token, endereço ou erro SMTP que possa conter credenciais.
+        console.warn('Não foi possível entregar um e-mail de recuperação.');
       }
-    });
+    }
+    // Mesma resposta para contas inexistentes: não expor a lista de usuários.
+    return confirmar();
+  } catch {
+    return res.status(StatusCodes.SERVICE_UNAVAILABLE).json({ erros: { default: 'Não foi possível solicitar a recuperação de senha' } });
   }
-}
+};

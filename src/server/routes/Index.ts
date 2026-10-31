@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import multer from 'multer';
+import { uploadImagem } from '../shared/middlewares/uploadImagem';
 import { NotificacoesController } from '../controllers/notificacoes';
 import { registrarTokenValidation } from '../controllers/notificacoes/RegistrarToken';
 import { RefeicoesController } from '../controllers/refeicoes';
@@ -15,7 +15,6 @@ import { autenticacao } from '../shared/middlewares';
 import { AguaController } from '../controllers/agua';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
 
 router.get('/', (req, res) => {
   return res.send("TESTE DE SERVIDOR");
@@ -28,7 +27,7 @@ router.delete('/usuarios/:id', autenticacao, UsuariosProvider.remove);
 router.post('/esqueciSenha', forgot_PasswordValidation, UsuariosController.forgot_password);
 router.post('/redefinirSenha', resetPasswordValidation, UsuariosController.reset_password);
 
-router.post('/refeicoes/analisar', autenticacao, upload.single('imagem'), RefeicoesController.analisarRefeicao);
+router.post('/refeicoes/analisar', autenticacao, uploadImagem, RefeicoesController.analisarRefeicao);
 
 router.patch('/usuario/completar_cadastro', autenticacao, completarPerfilValidation, UsuariosController.completarPerfil);
 

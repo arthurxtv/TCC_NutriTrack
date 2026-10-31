@@ -3,6 +3,7 @@
 import { RequestHandler } from "express";
 import { StatusCodes } from "http-status-codes";
 import { JWTservice } from "../services";
+import { SessaoService } from '../services/sessaoService';
 
 export const autenticacao : RequestHandler = async(req, res, next) => {
   const { authorization } = req.headers;
@@ -12,9 +13,9 @@ export const autenticacao : RequestHandler = async(req, res, next) => {
     })
   }
 
-  const [type, token] = authorization.split(' ');
+  const [type, token, extra] = authorization.split(' ');
 
-  if(type !== 'Bearer'){
+  if(type !== 'Bearer' || !token || extra !== undefined){
     return res.status(StatusCodes.UNAUTHORIZED).json({
       errors : {default : "Não autenticado"}
     })
@@ -32,6 +33,13 @@ export const autenticacao : RequestHandler = async(req, res, next) => {
       errors : {default : "Não autenticado"}
     })
   }
-  req.usuarioId = Number(jwtData.uid);
+  try {
+    if (!await SessaoService.validar(jwtData.uid, jwtData.authVersion!)) {
+      return res.status(StatusCodes.UNAUTHORIZED).json({ errors: { default: 'Não autenticado' } });
+    }
+  } catch {
+    return res.status(StatusCodes.SERVICE_UNAVAILABLE).json({ errors: { default: 'Não foi possível validar a sessão' } });
+  }
+  req.usuarioId = jwtData.uid;
   return next();
 }

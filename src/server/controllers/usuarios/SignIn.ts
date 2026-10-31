@@ -41,7 +41,10 @@ export const signIn = async (
       },
     });
   } else {
-    const accessToken = JWTservice.sign({ uid: result.id });
+    const accessToken = JWTservice.sign({ uid: result.id, authVersion: result.auth_version });
+    if (accessToken === 'JWT_SECRET não foi encontrado') {
+      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ erros: { default: 'Erro ao iniciar sessão' } });
+    }
     return res.status(StatusCodes.OK).json({ accessToken });
   }
 };

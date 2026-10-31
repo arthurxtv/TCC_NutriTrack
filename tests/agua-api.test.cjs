@@ -7,6 +7,7 @@ process.env.DB_HOST = '127.0.0.1';
 process.env.DB_PORT = '1';
 const { server } = require('../build/server/Server');
 const { JWTservice } = require('../build/server/shared/services/JWTservices');
+const { SessaoService } = require('../build/server/shared/services/sessaoService');
 const { AguaProvider } = require('../build/server/database/providers/agua');
 const { UsuariosProvider } = require('../build/server/database/providers/usuarios');
 const { HidratacaoIndisponivelError } = require('../build/server/shared/services/hidratacaoSchema');
@@ -20,6 +21,7 @@ const perfil = {
 const registro = { quantidade_ml: 500, data: '2026-10-21', origem: 'garrafa' };
 
 test('água: API autenticada, limites e isolamento entre contas', async (t) => {
+  t.mock.method(SessaoService, 'validar', async () => true);
   t.mock.method(knex.client, 'acquireConnection', async () => {
     assert.fail('Teste isolado não pode abrir uma conexão com o banco.');
   });

@@ -6,6 +6,7 @@ export interface Usuario {
   nome_completo: string;
   email: string;
   senha: string;
+  auth_version?: number;
   sexo?: string | null;
   data_de_nascimento?: Date | string | null;
   altura?: number | null;
