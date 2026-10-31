@@ -6,6 +6,7 @@ const { randomBytes } = require('node:crypto');
 process.env.JWT_SECRET = randomBytes(32).toString('hex');
 const { server } = require('../build/server/Server');
 const { JWTservice } = require('../build/server/shared/services/JWTservices');
+const { SessaoService } = require('../build/server/shared/services/sessaoService');
 const {
   RefeicoesProvider,
 } = require('../build/server/database/providers/refeicoes/Index');
@@ -21,6 +22,7 @@ const item = {
 };
 
 test('registro manual pela API autenticada', async (t) => {
+  t.mock.method(SessaoService, 'validar', async () => true);
   const listener = server.listen(0, '127.0.0.1');
   await new Promise((resolve) => listener.once('listening', resolve));
   const url = `http://127.0.0.1:${listener.address().port}/refeicoes`;

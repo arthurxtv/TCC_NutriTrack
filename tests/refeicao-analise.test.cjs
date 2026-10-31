@@ -8,9 +8,11 @@ const gemini = require('../build/server/shared/services/geminiServices');
 const notificacoes = require('../build/server/shared/services/notificationService');
 const { server } = require('../build/server/Server');
 const { JWTservice } = require('../build/server/shared/services/JWTservices');
+const { SessaoService } = require('../build/server/shared/services/sessaoService');
 const { RefeicoesProvider } = require('../build/server/database/providers/refeicoes/Index');
 const { UsuariosProvider } = require('../build/server/database/providers/usuarios');
 const knex = require('../build/server/database/config/knex').default;
+const imagemTeste = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
 const analiseValida = {
   alimentos: [{
@@ -23,6 +25,7 @@ const analiseValida = {
 };
 
 test('análise de fotografia pela API autenticada', async (t) => {
+  t.mock.method(SessaoService, 'validar', async () => true);
   const listener = server.listen(0, '127.0.0.1');
   await new Promise((resolve) => listener.once('listening', resolve));
   const url = `http://127.0.0.1:${listener.address().port}/refeicoes/analisar`;
@@ -39,7 +42,7 @@ test('análise de fotografia pela API autenticada', async (t) => {
 
   const enviar = ({ nome = 'Almoço', imagem = true, autenticado = true, signal } = {}) => {
     const body = new FormData();
-    if (imagem) body.append('imagem', new Blob(['foto-de-teste'], { type: 'image/jpeg' }), 'refeicao.jpg');
+    if (imagem) body.append('imagem', new Blob([imagemTeste], { type: 'image/png' }), 'refeicao.png');
     body.append('nomeRefeicao', nome);
     return fetch(url, {
       method: 'POST', body, signal,
@@ -97,8 +100,8 @@ test('análise de fotografia pela API autenticada', async (t) => {
       assert.equal(recebido.total_calorias, 130);
       assert.deepEqual(dados.avisos, analiseValida.avisos);
       assert.equal(dados.itensNewRefeicao.length, 1);
-      assert.equal(analisar.mock.calls[0].arguments[0], Buffer.from('foto-de-teste').toString('base64'));
-      assert.equal(analisar.mock.calls[0].arguments[1], 'image/jpeg');
+      assert.equal(analisar.mock.calls[0].arguments[0], imagemTeste.toString('base64'));
+      assert.equal(analisar.mock.calls[0].arguments[1], 'image/png');
       assert.equal(analisar.mock.calls[0].arguments[2].signal.aborted, false);
     });
 

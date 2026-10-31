@@ -1,5 +1,14 @@
 import { URL_API } from "./api";
 import { obterTokenSalvo } from "./autenticacao";
+import { Platform } from "react-native";
+
+function verificarCancelamento(signal) {
+  if (signal?.aborted) {
+    const erro = new Error("Análise cancelada.");
+    erro.name = "AbortError";
+    throw erro;
+  }
+}
 
 export async function buscarRefeicoes() {
   const token = await obterTokenSalvo();
@@ -24,13 +33,24 @@ export async function buscarRefeicoes() {
 }
 
 export async function analisarRefeicao(imagemUri, nomeRefeicao, { signal } = {}) {
+  verificarCancelamento(signal);
   const token = await obterTokenSalvo();
-
-  const respostaImagem = await fetch(imagemUri, { signal });
-  const blobImagem = await respostaImagem.blob();
+  verificarCancelamento(signal);
 
   const formData = new FormData();
-  formData.append("imagem", blobImagem, "refeicao.jpg");
+  if (Platform.OS === "web") {
+    const respostaImagem = await fetch(imagemUri, { signal });
+    const blobImagem = await respostaImagem.blob();
+    verificarCancelamento(signal);
+    formData.append("imagem", blobImagem, "refeicao.jpg");
+  } else {
+    // O FormData nativo envia arquivos por URI; Blob usa o formato do navegador.
+    formData.append("imagem", {
+      uri: imagemUri,
+      name: "refeicao.jpg",
+      type: "image/jpeg",
+    });
+  }
   formData.append("nomeRefeicao", nomeRefeicao);
 
   const resposta = await fetch(`${URL_API}/refeicoes/analisar`, {
