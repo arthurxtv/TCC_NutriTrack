@@ -1,6 +1,8 @@
 import { URL_API } from "./api";
 import { obterTokenSalvo } from "./autenticacao";
 import { Platform } from "react-native";
+import { File } from "expo-file-system";
+import { fetch as fetchExpo } from "expo/fetch";
 
 function verificarCancelamento(signal) {
   if (signal?.aborted) {
@@ -44,16 +46,12 @@ export async function analisarRefeicao(imagemUri, nomeRefeicao, { signal } = {})
     verificarCancelamento(signal);
     formData.append("imagem", blobImagem, "refeicao.jpg");
   } else {
-    // O FormData nativo envia arquivos por URI; Blob usa o formato do navegador.
-    formData.append("imagem", {
-      uri: imagemUri,
-      name: "refeicao.jpg",
-      type: "image/jpeg",
-    });
+    // O transporte do Expo 57 lê os bytes do File; descritores { uri } são rejeitados.
+    formData.append("imagem", new File(imagemUri));
   }
   formData.append("nomeRefeicao", nomeRefeicao);
 
-  const resposta = await fetch(`${URL_API}/refeicoes/analisar`, {
+  const resposta = await fetchExpo(`${URL_API}/refeicoes/analisar`, {
     method: "POST",
     signal,
     headers: {
