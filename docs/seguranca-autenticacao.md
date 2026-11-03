@@ -18,7 +18,7 @@ No ambiente de desenvolvimento desta conversa, a migração pode ser aplicada co
 - A resposta de recuperação tem o mesmo status e corpo para contas existentes/inexistentes e falhas na entrega SMTP, sem devolver o código. A mensagem é uma confirmação de solicitação, não comprovação de entrega. A duração da resposta não é constante; o envio ainda é síncrono.
 - A listagem `/usuarios` retorna apenas a própria conta. Exclusão permite somente o próprio UID, omite hash da resposta e rejeita IDs inválidos.
 - Upload aceita um arquivo JPEG, PNG ou WebP, até 8 MiB, com um campo de texto de até 1 KiB. MIME e assinatura do conteúdo precisam concordar. Trata-se de identificação de formato, não decodificação integral ou varredura antivírus. Erros de multipart não expõem detalhes internos.
-- No navegador, a foto é enviada como Blob; Android/iOS usam `{ uri, name, type }` no FormData nativo, mantendo o cancelamento.
+- No navegador, a foto é enviada como Blob; Android/iOS usam `File` de `expo-file-system` no FormData, transportado por `expo/fetch`, mantendo o cancelamento. O serializador do Expo SDK 57 rejeita o formato legado `{ uri, name, type }`.
 
 ## Verificação
 
