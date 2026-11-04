@@ -96,6 +96,9 @@ test('autenticação: finalidade, versão de sessão e recuperação de uso úni
     });
 
     await t.test('SMTP não configurado retorna 503 antes de consultar conta ou gerar código', async (ctx) => {
+      const avisos = [];
+      const senhasSMTP = [];
+      ctx.mock.method(console, 'warn', (...args) => avisos.push(args));
       ctx.mock.method(RecuperacaoSenhaService, 'criar', async () => {
         assert.fail('Credenciais ausentes devem ser detectadas antes de consultar conta.');
       });
@@ -103,8 +106,18 @@ test('autenticação: finalidade, versão de sessão e recuperação de uso úni
       for (const ausente of ['EMAIL_USER', 'EMAIL_SENHA']) {
         process.env.EMAIL_USER = 'smtp-test@example.test';
         process.env.EMAIL_SENHA = randomBytes(16).toString('hex');
+        senhasSMTP.push(process.env.EMAIL_SENHA);
         delete process.env[ausente];
         assert.equal((await post('/esqueciSenha', { email: 'pessoa@example.test' })).status, 503);
+      }
+      assert.equal(avisos.length, 2);
+      for (const args of avisos) {
+        assert.ok(args.every((arg) => typeof arg === 'string'), 'Diagnóstico não deve registrar objetos internos.');
+        const aviso = args.join(' ');
+        assert.ok(!aviso.includes('smtp-test@example.test'), 'Diagnóstico não deve registrar endereço.');
+        assert.ok(!aviso.includes('pessoa@example.test'), 'Diagnóstico não deve registrar destinatário.');
+        assert.ok(senhasSMTP.every((senha) => !aviso.includes(senha)), 'Diagnóstico não deve registrar senha.');
+        assert.ok(/\bECONFIG\b/.test(aviso), 'Configuração ausente deve registrar somente a categoria ECONFIG.');
       }
     });
 
@@ -112,6 +125,18 @@ test('autenticação: finalidade, versão de sessão e recuperação de uso úni
       process.env.EMAIL_USER = 'smtp-test@example.test';
       process.env.EMAIL_SENHA = randomBytes(16).toString('hex');
       const token = randomBytes(32).toString('base64url');
+      const senhaSMTP = process.env.EMAIL_SENHA;
+      const detalheInterno = `detalhe-SMTP-nao-publicavel ${process.env.EMAIL_USER} pessoa@example.test ${token} ${senhaSMTP}`;
+      const erroSMTP = Object.assign(new Error(detalheInterno), {
+        code: 'ETIMEDOUT',
+        response: detalheInterno,
+      });
+      const avisos = [];
+      ctx.mock.method(console, 'warn', (...args) => avisos.push(args));
+      const diagnostico = ctx.mock.method(EmailService, 'diagnostico', (erro) => {
+        assert.ok(erro === erroSMTP, 'O controller deve classificar o erro capturado pelo serviço.');
+        return 'ETIMEDOUT';
+      });
       let existe = true;
       let falhaSMTP = false;
       const criar = ctx.mock.method(RecuperacaoSenhaService, 'criar', async (email) => {
@@ -120,7 +145,7 @@ test('autenticação: finalidade, versão de sessão e recuperação de uso úni
       });
       const enviar = ctx.mock.method(EmailService, 'enviarRecuperacao', async (email, codigo) => {
         assert.equal(email, 'pessoa@example.test'); assert.equal(codigo, token);
-        if (falhaSMTP) throw new Error('SMTP indisponível');
+        if (falhaSMTP) throw erroSMTP;
       });
       const revogar = ctx.mock.method(RecuperacaoSenhaService, 'revogar', async (codigo) => {
         assert.equal(codigo, token);
@@ -134,12 +159,23 @@ test('autenticação: finalidade, versão de sessão e recuperação de uso úni
         assert.equal(typeof mensagem, 'string');
         assert.ok(!mensagem.includes(token));
         assert.ok(!mensagem.includes('pessoa@example.test'));
+        assert.ok(!mensagem.includes(detalheInterno));
+        assert.ok(!mensagem.includes(senhaSMTP));
+        assert.ok(!mensagem.includes('ETIMEDOUT'), 'Diagnóstico é somente interno, não parte da resposta pública.');
         respostas.push(mensagem);
       }
       assert.equal(respostas[0], respostas[1]); assert.equal(respostas[0], respostas[2]);
       assert.equal(criar.mock.callCount(), 3);
       assert.equal(enviar.mock.callCount(), 2);
       assert.equal(revogar.mock.callCount(), 1);
+      assert.equal(diagnostico.mock.callCount(), 1);
+      assert.equal(avisos.length, 1);
+      assert.ok(avisos[0].every((arg) => typeof arg === 'string'), 'Diagnóstico não deve registrar o erro bruto.');
+      const aviso = avisos[0].join(' ');
+      for (const privado of [detalheInterno, token, senhaSMTP, 'smtp-test@example.test', 'pessoa@example.test']) {
+        assert.ok(!aviso.includes(privado), 'Diagnóstico não deve registrar erro bruto, código, senha ou endereço.');
+      }
+      assert.ok(/\bETIMEDOUT\b/.test(aviso), 'Log deve usar a categoria retornada por EmailService.diagnostico.');
     });
 
     await t.test('redefinição encaminha o código ao serviço e rejeita reutilização ou JWT de acesso', async (ctx) => {

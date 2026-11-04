@@ -20,6 +20,29 @@ No ambiente de desenvolvimento desta conversa, a migração pode ser aplicada co
 - Upload aceita um arquivo JPEG, PNG ou WebP, até 8 MiB, com um campo de texto de até 1 KiB. MIME e assinatura do conteúdo precisam concordar. Trata-se de identificação de formato, não decodificação integral ou varredura antivírus. Erros de multipart não expõem detalhes internos.
 - No navegador, a foto é enviada como Blob; Android/iOS usam `File` de `expo-file-system` no FormData, transportado por `expo/fetch`, mantendo o cancelamento. O serializador do Expo SDK 57 rejeita o formato legado `{ uri, name, type }`.
 
+## Diagnóstico do envio de recuperação
+
+O envio continua usando Gmail SMTP e as variáveis `EMAIL_USER` e `EMAIL_SENHA`. Não há troca de provedor nem novas credenciais nesta etapa. As esperas de DNS, conexão e saudação têm limite de 8 segundos; a inatividade do socket tem limite de 10 segundos. São limites por etapa, não um prazo total da requisição ou da consulta ao banco.
+
+Após publicar esta alteração no Render, solicite um novo código e consulte os logs. O aviso passa a incluir somente uma categoria conhecida, por exemplo:
+
+```text
+Não foi possível entregar um e-mail de recuperação. Diagnóstico SMTP: ETIMEDOUT.
+```
+
+| Categoria | O que conferir |
+| --- | --- |
+| `EAUTH` | Conta remetente e senha de aplicativo do Google configuradas no Render. |
+| `ETIMEDOUT` | Espera esgotada; pode ser bloqueio SMTP do Render Free ou outra falha de conectividade. |
+| `EDNS` | Resolução do endereço do servidor de e-mail. |
+| `ECONNECTION` | Conexão recusada, interrompida ou erro de socket. |
+| `ETLS` | Negociação TLS ou certificado; manter a validação TLS habilitada. |
+| `EREJECTED` | Mensagem ou destinatário recusados pelo SMTP. |
+| `ECONFIG` | `EMAIL_USER` ou `EMAIL_SENHA` ausentes ou em branco. |
+| `EUNKNOWN` | Erro sem categoria reconhecida; o conteúdo bruto não é registrado. |
+
+Não são registrados endereço de e-mail, senha, código de recuperação ou resposta bruta do SMTP. O cliente continua recebendo a mesma confirmação genérica para conta inexistente ou falha de envio. Falhas de envio continuam acionando a revogação do código. Esta etapa permite identificar a causa; não contorna um bloqueio de portas do ambiente nem comprova entrega real. Um `ETIMEDOUT` isolado não comprova a origem do bloqueio.
+
 ## Verificação
 
 ```sh
