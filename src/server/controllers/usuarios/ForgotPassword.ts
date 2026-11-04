@@ -15,7 +15,8 @@ export const forgot_PasswordValidation = validation((getSchema) => ({
 
 export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Response) => {
   // Verifica configuração antes da consulta para não distinguir contas quando o SMTP está indisponível.
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_SENHA) {
+  if (!process.env.EMAIL_USER?.trim() || !process.env.EMAIL_SENHA?.trim()) {
+    console.warn('Recuperação de senha indisponível. Diagnóstico SMTP: ECONFIG.');
     return res.status(StatusCodes.SERVICE_UNAVAILABLE).json({ erros: { default: 'Recuperação de senha indisponível no momento' } });
   }
   const confirmar = () => res.status(StatusCodes.OK).json('Se o e-mail estiver cadastrado, enviaremos um código de recuperação.');
@@ -24,10 +25,10 @@ export const forgot_password = async (req: Request<{}, {}, IbodyProps>, res: Res
     if (recuperacao) {
       try {
         await EmailService.enviarRecuperacao(recuperacao.email, recuperacao.token);
-      } catch {
+      } catch (erro) {
         try { await RecuperacaoSenhaService.revogar(recuperacao.token); } catch { /* Expira em 15 minutos. */ }
         // Não registrar token, endereço ou erro SMTP que possa conter credenciais.
-        console.warn('Não foi possível entregar um e-mail de recuperação.');
+        console.warn(`Não foi possível entregar um e-mail de recuperação. Diagnóstico SMTP: ${EmailService.diagnostico(erro)}.`);
       }
     }
     // Mesma resposta para contas inexistentes: não expor a lista de usuários.
